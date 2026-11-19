@@ -38,7 +38,7 @@
                                 <td>{{ $website->moderation_note ?: '—' }}</td>
                                 <td>
                                     <div class="publisher-listing-actions">
-                                        <a class="btn btn-sm btn-outline-primary" href="{{ route('publisher.websites.edit', $website) }}">Edit</a>
+                                        <a class="btn btn-sm btn-outline-primary" href="{{ route('publisher.websites.edit', $website) }}">Details &amp; SEO</a>
                                         <a class="btn btn-sm {{ $website->verification_status === 'verified' ? 'btn-outline-secondary' : 'btn-primary' }}" href="{{ route('publisher.websites.edit', $website) }}#verification-heading">
                                             {{ $website->verification_status === 'verified' ? 'Verification details' : 'Verify website' }}
                                         </a>

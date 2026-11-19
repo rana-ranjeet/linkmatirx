@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Enums\UserRole;
 use App\Models\User;
 use App\Models\Website;
+use App\Models\WebsiteCategory;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -72,6 +73,77 @@ class MarketplaceTest extends TestCase
 
         $this->assertNotNull($free->fresh());
         $this->assertNotNull($paid->fresh());
+    }
+
+    public function test_empty_optional_numeric_filters_are_ignored(): void
+    {
+        $publisher = User::factory()->create(['role' => UserRole::Publisher]);
+        $this->createWebsite($publisher, 'optional-filters.example', 'approved', 12500);
+
+        $this->get(route('marketplace.index', [
+            'min_dr' => '',
+            'min_da' => '',
+            'min_traffic' => '',
+            'max_price' => '',
+        ]))
+            ->assertOk()
+            ->assertSee('optional-filters.example');
+    }
+
+    public function test_marketplace_filters_by_niche_and_price_only_in_the_filter_panel(): void
+    {
+        $publisher = User::factory()->create(['role' => UserRole::Publisher]);
+        $technology = WebsiteCategory::create(['name' => 'Technology', 'slug' => 'technology']);
+        $finance = WebsiteCategory::create(['name' => 'Finance', 'slug' => 'finance']);
+        Website::create([
+            'publisher_id' => $publisher->id,
+            'category_id' => $technology->id,
+            'domain' => 'affordable-tech.example',
+            'status' => 'approved',
+            'verification_status' => 'verified',
+            'verified_at' => now(),
+            'guest_post_price_cents' => 5000,
+            'currency' => 'USD',
+        ]);
+        Website::create([
+            'publisher_id' => $publisher->id,
+            'category_id' => $technology->id,
+            'domain' => 'expensive-tech.example',
+            'status' => 'approved',
+            'verification_status' => 'verified',
+            'verified_at' => now(),
+            'guest_post_price_cents' => 25000,
+            'currency' => 'USD',
+        ]);
+        Website::create([
+            'publisher_id' => $publisher->id,
+            'category_id' => $finance->id,
+            'domain' => 'affordable-finance.example',
+            'status' => 'approved',
+            'verification_status' => 'verified',
+            'verified_at' => now(),
+            'guest_post_price_cents' => 5000,
+            'currency' => 'USD',
+        ]);
+
+        $this->get(route('marketplace.index', [
+            'category' => 'technology',
+            'max_price' => 100,
+            'currency' => 'USD',
+        ]))
+            ->assertOk()
+            ->assertSee('affordable-tech.example')
+            ->assertDontSee('expensive-tech.example')
+            ->assertDontSee('affordable-finance.example');
+
+        $this->get(route('marketplace.index'))
+            ->assertOk()
+            ->assertSee('Niche')
+            ->assertSee('Maximum price')
+            ->assertDontSee('Website or topic')
+            ->assertDontSee('Minimum DR')
+            ->assertDontSee('Country code')
+            ->assertDontSee('filter-service');
     }
 
     private function createWebsite(User $publisher, string $domain, string $status, ?int $priceCents): Website

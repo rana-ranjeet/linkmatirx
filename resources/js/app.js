@@ -121,19 +121,45 @@ registrationRoles.forEach((role) => {
 
 updateRegistrationRole();
 
-const richEditor = document.querySelector('[data-rich-editor]');
-const richEditorSource = document.querySelector('[data-rich-editor-source]');
-const richEditorForm = richEditor?.closest('form');
+const pageEditor = document.querySelector('[data-page-editor-canvas]');
+const pageEditorSource = document.querySelector('[data-page-editor-source]');
+const pageEditorForm = pageEditor?.closest('form');
+const pagePreview = document.querySelector('[data-page-preview]');
+const pagePreviewToggle = document.querySelector('[data-page-preview-toggle]');
 
-if (richEditor instanceof HTMLElement && richEditorSource instanceof HTMLTextAreaElement && richEditorForm instanceof HTMLFormElement) {
-    if (!richEditor.innerHTML.trim() && richEditorSource.value) {
-        richEditor.textContent = richEditorSource.value;
+if (pageEditor instanceof HTMLElement && pageEditorSource instanceof HTMLTextAreaElement && pageEditorForm instanceof HTMLFormElement) {
+    if (!pageEditor.innerHTML.trim() && pageEditorSource.value) {
+        pageEditor.textContent = pageEditorSource.value;
     }
-    richEditorSource.value = richEditor.innerHTML;
-    richEditorSource.classList.add('visually-hidden');
-    richEditor.setAttribute('contenteditable', 'true');
+
+    pageEditorSource.classList.add('visually-hidden');
+    pageEditor.setAttribute('contenteditable', 'true');
+
+    const syncPageEditor = () => {
+        pageEditorSource.value = pageEditor.innerHTML;
+        if (pagePreview instanceof HTMLIFrameElement && !pagePreview.hidden) {
+            renderPagePreview();
+        }
+    };
+
+    const renderPagePreview = () => {
+        if (!(pagePreview instanceof HTMLIFrameElement)) {
+            return;
+        }
+
+        pagePreview.srcdoc = `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><style>
+            body{max-width:760px;margin:40px auto;padding:0 24px;color:#2d4149;font:18px/1.8 system-ui,sans-serif}
+            h2,h3{color:#202c38;line-height:1.25}h2{margin-top:2em;font-size:2em}h3{margin-top:1.7em;font-size:1.45em}
+            blockquote{margin:1.5em 0;padding:.6em 1.2em;border-left:4px solid #0b9278;background:#f3f8f7;color:#52666d}
+            figure{margin:2em 0;text-align:center}figure img{max-width:100%;height:auto;border-radius:12px}figcaption{margin-top:.5em;color:#75818b;font-size:.85em}
+            hr{margin:2em 0;border:0;border-top:1px solid #dce5e2}a{color:#087e79}
+            </style></head><body>${pageEditorSource.value}</body></html>`;
+    };
+
+    pageEditor.addEventListener('input', syncPageEditor);
 
     document.querySelectorAll('[data-editor-command]').forEach((button) => {
+        button.addEventListener('mousedown', (event) => event.preventDefault());
         button.addEventListener('click', () => {
             if (!(button instanceof HTMLButtonElement)) {
                 return;
@@ -149,17 +175,82 @@ if (richEditor instanceof HTMLElement && richEditorSource instanceof HTMLTextAre
                 }
             }
 
-            richEditor.focus();
+            pageEditor.focus();
             document.execCommand(command ?? '', false, value);
-            richEditorSource.value = richEditor.innerHTML;
+            syncPageEditor();
         });
     });
 
-    richEditor.addEventListener('input', () => {
-        richEditorSource.value = richEditor.innerHTML;
+    document.querySelectorAll('[data-page-block]').forEach((button) => {
+        button.addEventListener('mousedown', (event) => event.preventDefault());
+        button.addEventListener('click', () => {
+            if (!(button instanceof HTMLButtonElement)) {
+                return;
+            }
+
+            const blocks = {
+                paragraph: '<p>Write your paragraph here.</p>',
+                heading: '<h2>Section heading</h2>',
+                subheading: '<h3>Subheading</h3>',
+                list: '<ul><li>List item</li><li>List item</li></ul>',
+                'numbered-list': '<ol><li>First item</li><li>Second item</li></ol>',
+                quote: '<blockquote><p>Add a quote or callout.</p></blockquote>',
+                divider: '<hr>',
+            };
+            let html = blocks[button.dataset.pageBlock];
+
+            if (button.dataset.pageBlock === 'image') {
+                const source = window.prompt('Enter an image URL (https:// or a site-relative path)');
+                if (!source) {
+                    return;
+                }
+
+                const trimmedSource = source.trim();
+                let parsedSource;
+                try {
+                    parsedSource = new URL(trimmedSource, window.location.origin);
+                } catch {
+                    window.alert('Enter a valid image URL.');
+                    return;
+                }
+
+                if (!['http:', 'https:'].includes(parsedSource.protocol) || trimmedSource.startsWith('//') || trimmedSource.includes('\\')) {
+                    window.alert('Use an HTTP, HTTPS, or site-relative image URL.');
+                    return;
+                }
+
+                const alt = window.prompt('Describe the image for accessibility', '') ?? '';
+                const image = document.createElement('img');
+                image.src = trimmedSource.startsWith('/') ? trimmedSource : parsedSource.href;
+                image.alt = alt;
+                const figure = document.createElement('figure');
+                figure.append(image);
+                html = figure.outerHTML;
+            }
+
+            if (!html) {
+                return;
+            }
+
+            pageEditor.focus();
+            document.execCommand('insertHTML', false, html);
+            syncPageEditor();
+        });
     });
 
-    richEditorForm.addEventListener('submit', () => {
-        richEditorSource.value = richEditor.innerHTML;
+    pagePreviewToggle?.addEventListener('click', () => {
+        if (!(pagePreview instanceof HTMLIFrameElement) || !(pagePreviewToggle instanceof HTMLButtonElement)) {
+            return;
+        }
+
+        pagePreview.hidden = !pagePreview.hidden;
+        pagePreviewToggle.setAttribute('aria-expanded', String(!pagePreview.hidden));
+        pagePreviewToggle.textContent = pagePreview.hidden ? 'Preview' : 'Hide preview';
+        if (!pagePreview.hidden) {
+            renderPagePreview();
+        }
     });
+
+    pageEditorForm.addEventListener('submit', syncPageEditor);
+    syncPageEditor();
 }

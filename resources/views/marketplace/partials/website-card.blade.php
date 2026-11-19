@@ -9,7 +9,7 @@
     <div class="metric-row">
         <div><span>DR</span><strong>{{ $website->domain_rating ?? 'Not available' }}</strong></div>
         <div><span>DA</span><strong>{{ $website->domain_authority ?? 'Not available' }}</strong></div>
-        <div><span>Traffic</span><strong>{{ $website->organic_traffic !== null ? number_format($website->organic_traffic) : 'Not available' }}</strong></div>
+        <div><span>Ahrefs traffic/mo</span><strong>{{ $website->organic_traffic !== null ? number_format($website->organic_traffic) : 'Not available' }}</strong></div>
     </div>
     <div class="website-card-bottom">
         <span>{{ $website->guest_post_price_cents !== null ? $website->currency.' '.number_format($website->guest_post_price_cents / 100, 2).' guest post' : 'Pricing on details' }}</span>

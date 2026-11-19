@@ -38,6 +38,12 @@
                     <p>{{ $favoriteCount }} {{ Str::plural('website', $favoriteCount) }} saved to your favorites.</p>
                     <a class="text-link" href="{{ route('advertiser.favorites.index') }}">View favorites <span aria-hidden="true">&rarr;</span></a>
                 </article>
+                <article class="dashboard-card">
+                    <span class="dashboard-icon">04</span>
+                    <h2>Orders and payments</h2>
+                    <p>{{ $paidOrderCount }} paid {{ Str::plural('order', $paidOrderCount) }} across {{ $orderCount }} total {{ Str::plural('checkout', $orderCount) }}.</p>
+                    <a class="text-link" href="{{ route('advertiser.orders.index') }}">View orders and messages <span aria-hidden="true">&rarr;</span></a>
+                </article>
             @else
                 <article class="dashboard-card">
                     <span class="dashboard-icon">02</span>

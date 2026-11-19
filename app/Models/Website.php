@@ -6,6 +6,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class Website extends Model
 {
@@ -25,8 +26,12 @@ class Website extends Model
         'guest_post_price_cents',
         'link_insertion_price_cents',
         'currency',
+        'seo_metrics',
+        'seo_analysis_status',
+        'seo_analyzed_at',
         'domain_rating',
         'domain_authority',
+        'monthly_visitors',
         'organic_traffic',
         'referring_domains',
         'metrics_provider',
@@ -53,6 +58,8 @@ class Website extends Model
     {
         return [
             'metrics_updated_at' => 'datetime',
+            'seo_metrics' => 'array',
+            'seo_analyzed_at' => 'datetime',
             'reviewed_at' => 'datetime',
             'verified_at' => 'datetime',
             'last_verification_attempt_at' => 'datetime',
@@ -94,5 +101,10 @@ class Website extends Model
     {
         return $this->belongsToMany(User::class, 'website_favorites', 'website_id', 'advertiser_id')
             ->withTimestamps();
+    }
+
+    public function seoMetricSnapshots(): HasMany
+    {
+        return $this->hasMany(WebsiteSeoMetricSnapshot::class);
     }
 }

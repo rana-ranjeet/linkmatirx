@@ -10,7 +10,7 @@ class ArticleContentSanitizer
 {
     private const ALLOWED_TAGS = [
         'p', 'br', 'strong', 'b', 'em', 'i', 'u', 'ul', 'ol', 'li',
-        'h2', 'h3', 'blockquote', 'a', 'pre', 'code',
+        'h2', 'h3', 'blockquote', 'a', 'pre', 'code', 'figure', 'figcaption', 'img', 'hr',
     ];
 
     public function sanitize(string $html): string
@@ -55,6 +55,12 @@ class ArticleContentSanitizer
                 continue;
             }
 
+            if ($tag === 'img' && ! $this->isSafeImageSource($child->getAttribute('src'))) {
+                $node->removeChild($child);
+
+                continue;
+            }
+
             $this->sanitizeChildren($child);
 
             if (! in_array($tag, self::ALLOWED_TAGS, true)) {
@@ -73,6 +79,8 @@ class ArticleContentSanitizer
     private function sanitizeAttributes(DOMElement $element, string $tag): void
     {
         $href = $tag === 'a' ? $element->getAttribute('href') : null;
+        $src = $tag === 'img' ? $element->getAttribute('src') : null;
+        $alt = $tag === 'img' ? $element->getAttribute('alt') : null;
 
         foreach (iterator_to_array($element->attributes) as $attribute) {
             $element->removeAttributeNode($attribute);
@@ -82,6 +90,27 @@ class ArticleContentSanitizer
             $element->setAttribute('href', $href);
             $element->setAttribute('rel', 'nofollow noopener noreferrer');
         }
+
+        if ($src !== null) {
+            $element->setAttribute('src', trim($src));
+            $element->setAttribute('alt', $alt ?? '');
+            $element->setAttribute('loading', 'lazy');
+        }
+    }
+
+    private function isSafeImageSource(string $src): bool
+    {
+        $src = trim($src);
+
+        if ($src === '' || str_starts_with($src, '//') || str_contains($src, '\\')) {
+            return false;
+        }
+
+        if (str_starts_with($src, '/')) {
+            return true;
+        }
+
+        return in_array(strtolower(parse_url($src, PHP_URL_SCHEME) ?? ''), ['http', 'https'], true);
     }
 
     private function isSafeHref(string $href): bool

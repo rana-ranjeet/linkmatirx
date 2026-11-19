@@ -7,6 +7,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\SaveWebsiteRequest;
 use App\Models\Website;
 use App\Models\WebsiteCategory;
+use App\Services\SeoMetricsAnalyzer;
 use App\Services\WebsiteOwnershipVerifier;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -38,13 +39,15 @@ class WebsiteController extends Controller
         ]);
     }
 
-    public function store(SaveWebsiteRequest $request): RedirectResponse
+    public function store(SaveWebsiteRequest $request, SeoMetricsAnalyzer $seoMetrics): RedirectResponse
     {
         $website = Website::create($this->attributes($request->validated()) + [
             'publisher_id' => $request->user()->id,
             'currency' => 'USD',
             'status' => 'pending',
         ]);
+
+        $seoMetrics->analyze($website);
 
         return redirect()->to(route('publisher.websites.edit', $website).'#verification-heading')
             ->with('status', 'Website submitted for review.');
@@ -56,13 +59,14 @@ class WebsiteController extends Controller
 
         return view('publisher.websites.form', [
             'website' => $website,
+            'seoHistory' => $website->seoMetricSnapshots()->latest('analyzed_at')->limit(25)->get(),
             'categories' => WebsiteCategory::orderBy('name')->get(),
             'formAction' => route('publisher.websites.update', $website),
             'formMethod' => 'PUT',
         ]);
     }
 
-    public function update(SaveWebsiteRequest $request, Website $website): RedirectResponse
+    public function update(SaveWebsiteRequest $request, Website $website, SeoMetricsAnalyzer $seoMetrics): RedirectResponse
     {
         $domainChanged = $website->domain !== $request->validated('domain');
 
@@ -83,10 +87,28 @@ class WebsiteController extends Controller
                 'verification_override_at' => null,
                 'verification_override_reason' => null,
             ] : []),
+            ...($domainChanged ? [
+                'seo_metrics' => null,
+                'seo_analysis_status' => 'pending',
+                'seo_analyzed_at' => null,
+            ] : []),
         ]);
+
+        if ($domainChanged) {
+            $seoMetrics->analyze($website);
+        }
 
         return redirect()->to(route('publisher.websites.edit', $website).'#verification-heading')
             ->with('status', 'Website changes submitted for review.');
+    }
+
+    public function refreshSeo(Request $request, Website $website, SeoMetricsAnalyzer $seoMetrics): RedirectResponse
+    {
+        $this->authorize('update', $website);
+        $seoMetrics->analyze($website);
+
+        return redirect()->route('publisher.websites.edit', $website)
+            ->with('status', 'SEO analysis refreshed.');
     }
 
     public function verify(Request $request, Website $website, WebsiteOwnershipVerifier $verifier): RedirectResponse
@@ -177,10 +199,12 @@ class WebsiteController extends Controller
             'domain' => $data['domain'],
             'category_id' => $data['category_id'] ?? null,
             'description' => $data['description'] ?? null,
-            'country_code' => $data['country_code'] ?? null,
             'language_code' => $data['language_code'] ?? null,
+            'monthly_visitors' => $data['monthly_visitors'] ?? null,
+            'organic_traffic' => $data['organic_traffic'] ?? null,
             'guest_post_price_cents' => $this->toMinorUnits($data['guest_post_price'] ?? null),
             'link_insertion_price_cents' => $this->toMinorUnits($data['link_insertion_price'] ?? null),
+            ... (array_key_exists('country_code', $data) ? ['country_code' => $data['country_code']] : []),
         ];
     }
 

@@ -49,6 +49,8 @@ class SaveWebsiteRequest extends FormRequest
             'description' => ['nullable', 'string', 'max:10000'],
             'country_code' => ['nullable', 'string', 'size:2', 'alpha'],
             'language_code' => ['nullable', 'string', 'max:10', 'regex:/^[a-zA-Z]{2,3}(?:-[a-zA-Z0-9]{2,8})*$/'],
+            'monthly_visitors' => ['nullable', 'integer', 'between:0,4294967295'],
+            'organic_traffic' => ['nullable', 'integer', 'between:0,4294967295'],
             'guest_post_price' => ['nullable', 'required_without:link_insertion_price', 'decimal:0,2', 'min:0.01', 'max:1000000'],
             'link_insertion_price' => ['nullable', 'required_without:guest_post_price', 'decimal:0,2', 'min:0.01', 'max:1000000'],
         ];

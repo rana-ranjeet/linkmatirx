@@ -27,6 +27,7 @@ class ProfileUpdateRequest extends FormRequest
                 'max:255',
                 Rule::unique(User::class)->ignore($this->user()->id),
             ],
+            'email_order_messages' => ['sometimes', 'boolean'],
         ];
 
         if ($this->user()->role === UserRole::Publisher) {

@@ -39,10 +39,10 @@ class MarketplaceController extends Controller
             ->when($filters['country'] ?? null, fn ($query, string $country) => $query->where('country_code', strtoupper($country)))
             ->when($filters['language'] ?? null, fn ($query, string $language) => $query->where('language_code', $language))
             ->when($filters['currency'] ?? null, fn ($query, string $currency) => $query->where('currency', strtoupper($currency)))
-            ->when(array_key_exists('min_dr', $filters), fn ($query) => $query->where('domain_rating', '>=', $filters['min_dr']))
-            ->when(array_key_exists('min_da', $filters), fn ($query) => $query->where('domain_authority', '>=', $filters['min_da']))
-            ->when(array_key_exists('min_traffic', $filters), fn ($query) => $query->where('organic_traffic', '>=', $filters['min_traffic']))
-            ->when(array_key_exists('max_price', $filters), function ($query) use ($filters) {
+            ->when(isset($filters['min_dr']), fn ($query) => $query->where('domain_rating', '>=', $filters['min_dr']))
+            ->when(isset($filters['min_da']), fn ($query) => $query->where('domain_authority', '>=', $filters['min_da']))
+            ->when(isset($filters['min_traffic']), fn ($query) => $query->where('organic_traffic', '>=', $filters['min_traffic']))
+            ->when(isset($filters['max_price']), function ($query) use ($filters) {
                 $column = ($filters['service'] ?? null) === 'link_insertion'
                     ? 'link_insertion_price_cents'
                     : 'guest_post_price_cents';
@@ -60,6 +60,7 @@ class MarketplaceController extends Controller
         return view('marketplace.index', [
             'websites' => $websites,
             'categories' => WebsiteCategory::orderBy('name')->get(),
+            'currencies' => Website::approved()->distinct()->orderBy('currency')->pluck('currency'),
             'filters' => $filters,
         ]);
     }

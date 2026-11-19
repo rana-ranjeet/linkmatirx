@@ -7,6 +7,9 @@
     @if (session('status') === 'verification-link-sent')
         <div class="alert alert-success">A fresh verification link has been sent to your email address.</div>
     @endif
+    @error('email')
+        <div class="alert alert-danger">{{ $message }}</div>
+    @enderror
     <div class="form-stack">
         <form method="POST" action="{{ route('verification.send') }}">
             @csrf

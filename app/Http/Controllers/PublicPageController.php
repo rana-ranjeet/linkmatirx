@@ -29,7 +29,7 @@ class PublicPageController extends Controller
                 'cards' => [
                     ['title' => '01 · Find a fit', 'body' => 'Search approved publisher websites by niche, country, language, service, metrics, and price.'],
                     ['title' => '02 · Review the listing', 'body' => 'Check the publisher description, service options, and available provider-sourced metrics.'],
-                    ['title' => '03 · Work with confidence', 'body' => 'Save publishers and manage your account in your role-specific workspace. Order checkout and delivery workflows are being added separately.'],
+                    ['title' => '03 · Work with confidence', 'body' => 'Save publishers, place an order through secure Stripe Checkout, and track payment status in your role-specific workspace.'],
                 ],
                 'cta' => 'Browse publisher websites',
                 'route' => 'marketplace.index',
@@ -41,7 +41,7 @@ class PublicPageController extends Controller
                 'cards' => [
                     ['title' => 'Guest post pricing', 'body' => 'See the listed guest post price on each approved website that offers the service.'],
                     ['title' => 'Link insertion pricing', 'body' => 'Compare insertion prices independently. A publisher may offer one service, both services, or neither.'],
-                    ['title' => 'Platform fees', 'body' => 'Checkout and platform commission rules are not active yet. No additional platform fee is represented as payable on this preview.'],
+                    ['title' => 'Payment processing', 'body' => 'Advertisers pay the publisher-listed price through Stripe. Any future platform fee must be disclosed separately before checkout.'],
                 ],
                 'cta' => 'Compare live listings',
                 'route' => 'marketplace.index',
@@ -65,7 +65,7 @@ class PublicPageController extends Controller
                 'cards' => [
                     ['title' => 'Are all websites public?', 'body' => 'No. Only active websites approved by an administrator and technically verified for ownership appear in public search. An authorized administrator can explicitly override verification and that decision is audited.'],
                     ['title' => 'Where do SEO metrics come from?', 'body' => 'Metrics are displayed only when supplied with a named provider and update date. Missing values show “Not available.”'],
-                    ['title' => 'Can I order a placement right now?', 'body' => 'The directory, publisher listing workflow, and favorites work now. Secure checkout and order fulfillment are still being implemented.'],
+                    ['title' => 'Can I order a placement right now?', 'body' => 'Approved listings with a guest post or link insertion price can be ordered through Stripe by a verified advertiser account.'],
                     ['title' => 'How do I list my website?', 'body' => 'Create a publisher account, verify your email, submit your website for administrator review, then add the generated ownership-verification meta tag to your homepage.'],
                 ],
                 'cta' => 'Browse websites',
@@ -90,7 +90,7 @@ class PublicPageController extends Controller
             'refund-policy' => [
                 'eyebrow' => 'Refunds',
                 'title' => 'Refund policy',
-                'intro' => 'Secure checkout and refund processing are not active yet. A production refund policy will be published alongside the supported payment provider and order workflow.',
+                'intro' => 'Payments are processed by Stripe. Refund eligibility and disputes are handled under the published terms and should be agreed with the publisher before fulfillment begins.',
                 'cards' => [],
                 'cta' => 'Contact LINKVIO',
                 'route' => 'contact',

@@ -27,6 +27,7 @@ class User extends Authenticatable implements MustVerifyEmail
         'email',
         'password',
         'role',
+        'email_order_messages',
     ];
 
     /**
@@ -51,6 +52,7 @@ class User extends Authenticatable implements MustVerifyEmail
             'password' => 'hashed',
             'role' => UserRole::class,
             'is_suspended' => 'boolean',
+            'email_order_messages' => 'boolean',
         ];
     }
 
@@ -83,5 +85,25 @@ class User extends Authenticatable implements MustVerifyEmail
     {
         return $this->belongsToMany(Website::class, 'website_favorites', 'advertiser_id', 'website_id')
             ->withTimestamps();
+    }
+
+    public function orders(): HasMany
+    {
+        return $this->hasMany(Order::class, 'advertiser_id');
+    }
+
+    public function publishedOrders(): HasMany
+    {
+        return $this->hasMany(Order::class, 'publisher_id');
+    }
+
+    public function sentOrderMessages(): HasMany
+    {
+        return $this->hasMany(OrderMessage::class, 'sender_id');
+    }
+
+    public function receivedOrderMessages(): HasMany
+    {
+        return $this->hasMany(OrderMessage::class, 'recipient_id');
     }
 }

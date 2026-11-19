@@ -15,7 +15,6 @@
             <aside class="filter-panel" id="pricing">
                 <h2>Filter websites</h2>
                 <form method="GET" action="{{ route('marketplace.index') }}" class="form-stack">
-                    <div><label class="form-label" for="filter-q">Website or topic</label><input class="form-control" id="filter-q" name="q" value="{{ $filters['q'] ?? '' }}"></div>
                     <div>
                         <label class="form-label" for="filter-category">Niche</label>
                         <select class="form-select" id="filter-category" name="category">
@@ -25,22 +24,22 @@
                             @endforeach
                         </select>
                     </div>
-                    <div><label class="form-label" for="filter-country">Country code</label><input class="form-control" id="filter-country" name="country" maxlength="2" value="{{ $filters['country'] ?? '' }}" placeholder="US"></div>
-                    <div><label class="form-label" for="filter-language">Language</label><input class="form-control" id="filter-language" name="language" maxlength="10" value="{{ $filters['language'] ?? '' }}" placeholder="en"></div>
-                    <div class="filter-pair">
-                        <div><label class="form-label" for="filter-dr">Minimum DR</label><input class="form-control" id="filter-dr" name="min_dr" type="number" min="0" max="100" value="{{ $filters['min_dr'] ?? '' }}"></div>
-                        <div><label class="form-label" for="filter-da">Minimum DA</label><input class="form-control" id="filter-da" name="min_da" type="number" min="0" max="100" value="{{ $filters['min_da'] ?? '' }}"></div>
-                    </div>
-                    <div><label class="form-label" for="filter-traffic">Minimum traffic</label><input class="form-control" id="filter-traffic" name="min_traffic" type="number" min="0" value="{{ $filters['min_traffic'] ?? '' }}"></div>
-                    <div><label class="form-label" for="filter-service">Service</label>
-                        <select class="form-select" id="filter-service" name="service">
-                            <option value="">Any service</option>
-                            <option value="guest_post" @selected(($filters['service'] ?? '') === 'guest_post')>Guest post</option>
-                            <option value="link_insertion" @selected(($filters['service'] ?? '') === 'link_insertion')>Link insertion</option>
-                        </select>
-                    </div>
-                    <div><label class="form-label" for="filter-currency">Currency</label><input class="form-control" id="filter-currency" name="currency" maxlength="3" value="{{ $filters['currency'] ?? '' }}" placeholder="USD"></div>
-                    <div><label class="form-label" for="filter-price">Maximum price (whole units)</label><input class="form-control" id="filter-price" name="max_price" type="number" min="0" step="1" value="{{ $filters['max_price'] ?? '' }}"></div>
+                    <fieldset class="marketplace-price-filter">
+                        <legend class="form-label">Maximum price</legend>
+                        <div class="marketplace-price-inputs">
+                            <input class="form-control" id="filter-price" name="max_price" type="number" min="0" step="1" value="{{ $filters['max_price'] ?? '' }}" placeholder="Any price" aria-label="Maximum price in selected currency" data-price-input>
+                            <select class="form-select" id="filter-currency" name="currency" aria-label="Price currency" data-price-currency>
+                                <option value="">Currency</option>
+                                @foreach ($currencies as $currency)
+                                    <option value="{{ $currency }}" @selected(($filters['currency'] ?? '') === $currency)>{{ $currency }}</option>
+                                @endforeach
+                            </select>
+                        </div>
+                        <small class="marketplace-price-help">Choose a currency when setting a maximum.</small>
+                    </fieldset>
+                    @if (in_array($filters['service'] ?? null, ['guest_post', 'link_insertion'], true))
+                        <input type="hidden" name="service" value="{{ $filters['service'] }}">
+                    @endif
                     <button class="btn btn-primary w-100" type="submit">Apply filters</button>
                     <a class="btn btn-outline-secondary w-100" href="{{ route('marketplace.index') }}">Clear filters</a>
                 </form>
@@ -65,4 +64,15 @@
             </div>
         </div>
     </section>
+    <script>
+        (() => {
+            const price = document.querySelector('[data-price-input]');
+            const currency = document.querySelector('[data-price-currency]');
+            const updateCurrencyRequirement = () => {
+                currency.required = price.value !== '';
+            };
+            price.addEventListener('input', updateCurrencyRequirement);
+            updateCurrencyRequirement();
+        })();
+    </script>
 @endsection

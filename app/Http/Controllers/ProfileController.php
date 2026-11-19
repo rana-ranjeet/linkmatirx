@@ -7,6 +7,7 @@ use App\Http\Requests\ProfileUpdateRequest;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Redirect;
 use Illuminate\View\View;
 
@@ -64,6 +65,45 @@ class ProfileController extends Controller
         }
 
         return Redirect::route('profile.edit')->with('status', 'profile-updated');
+    }
+
+    public function switchRole(Request $request): RedirectResponse
+    {
+        $user = $request->user();
+        $targetRole = match ($user->role) {
+            UserRole::Publisher => UserRole::Advertiser,
+            UserRole::Advertiser => UserRole::Publisher,
+            default => abort(403),
+        };
+
+        DB::transaction(function () use ($user, $targetRole): void {
+            if ($targetRole === UserRole::Publisher) {
+                $profile = $user->advertiserProfile;
+                $user->publisherProfile()->firstOrCreate([], [
+                    'business_name' => $profile?->company_name,
+                    'business_type' => $profile?->business_type,
+                    'country_code' => $profile?->country_code,
+                    'phone' => $profile?->phone,
+                    'currency' => $profile?->currency,
+                ]);
+            } else {
+                $profile = $user->publisherProfile;
+                $user->advertiserProfile()->firstOrCreate([], [
+                    'company_name' => $profile?->business_name,
+                    'business_type' => $profile?->business_type,
+                    'country_code' => $profile?->country_code,
+                    'phone' => $profile?->phone,
+                    'currency' => $profile?->currency,
+                ]);
+            }
+
+            $user->role = $targetRole;
+            $user->save();
+        });
+
+        $route = $targetRole === UserRole::Publisher ? 'publisher.dashboard' : 'advertiser.dashboard';
+
+        return Redirect::route($route)->with('status', 'Account switched to '.($targetRole === UserRole::Publisher ? 'publisher' : 'buyer').' mode.');
     }
 
     /**

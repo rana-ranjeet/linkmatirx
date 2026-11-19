@@ -35,4 +35,43 @@ return [
         ],
     ],
 
+    'stripe' => [
+        'secret' => env('STRIPE_SECRET'),
+        'publishable' => env('STRIPE_KEY'),
+        'webhook_secret' => env('STRIPE_WEBHOOK_SECRET'),
+    ],
+
+    'razorpay' => [
+        'key' => env('RAZORPAY_KEY'),
+        'secret' => env('RAZORPAY_SECRET'),
+        'webhook_secret' => env('RAZORPAY_WEBHOOK_SECRET'),
+        'base_url' => env('RAZORPAY_API_URL', 'https://api.razorpay.com/v1'),
+    ],
+
+    'seo' => [
+        'timeout' => env('SEO_PROVIDER_TIMEOUT', 12),
+        'semrush' => [
+            'api_key' => env('SEMRUSH_API_KEY'),
+            'base_url' => env('SEMRUSH_API_URL', 'https://api.semrush.com/'),
+            'database' => env('SEMRUSH_DATABASE', 'us'),
+        ],
+        'ahrefs' => [
+            'api_key' => env('AHREFS_API_KEY'),
+            'base_url' => env('AHREFS_API_URL', 'https://api.ahrefs.com/v3'),
+        ],
+        'similarweb' => [
+            'api_key' => env('SIMILARWEB_API_KEY'),
+            'base_url' => env('SIMILARWEB_API_URL', 'https://api.similarweb.com/v1'),
+        ],
+        'moz' => [
+            'access_id' => env('MOZ_ACCESS_ID'),
+            'secret_key' => env('MOZ_SECRET_KEY'),
+            'base_url' => env('MOZ_API_URL', 'https://lsapi.seomoz.com/v2/url_metrics'),
+        ],
+        'majestic' => [
+            'api_key' => env('MAJESTIC_API_KEY'),
+            'base_url' => env('MAJESTIC_API_URL', 'https://api.majestic.com/api/json'),
+        ],
+    ],
+
 ];

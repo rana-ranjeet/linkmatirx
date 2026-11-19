@@ -89,7 +89,10 @@ class ArticleWorkflowTest extends TestCase
 
         $this->get(route('admin.articles.edit', $article))
             ->assertOk()
-            ->assertSee('Explain the research and editorial steps.');
+            ->assertSee('Explain the research and editorial steps.')
+            ->assertSee('data-page-editor-canvas', false)
+            ->assertSee('data-page-block="image"', false)
+            ->assertSee('Preview');
     }
 
     public function test_writer_can_only_edit_assigned_article_and_must_submit_for_review(): void
@@ -108,7 +111,7 @@ class ArticleWorkflowTest extends TestCase
                 'title' => $article->title,
                 'slug' => $article->slug,
                 'excerpt' => $article->excerpt,
-                'content' => '<p>Draft <strong>content</strong></p><script>alert(1)</script><a href="javascript:alert(2)">unsafe</a>',
+                'content' => '<p>Draft <strong>content</strong></p><script>alert(1)</script><a href="javascript:alert(2)">unsafe</a><figure><img src="https://images.example.test/photo.jpg" alt="Example image" onerror="alert(3)"></figure><img src="javascript:alert(4)" alt="Unsafe image">',
                 'target_keyword' => 'safe articles',
                 'meta_title' => 'Safe articles',
                 'meta_description' => 'A short and safe description.',
@@ -119,7 +122,9 @@ class ArticleWorkflowTest extends TestCase
 
         $article->refresh();
         $this->assertStringContainsString('<strong>content</strong>', $article->content);
+        $this->assertStringContainsString('<figure><img src="https://images.example.test/photo.jpg" alt="Example image" loading="lazy"></figure>', $article->content);
         $this->assertStringNotContainsString('<script', $article->content);
+        $this->assertStringNotContainsString('onerror', $article->content);
         $this->assertStringNotContainsString('javascript:', $article->content);
 
         $this->post(route('admin.articles.submit', $article))

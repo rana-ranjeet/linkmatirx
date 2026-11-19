@@ -1,6 +1,6 @@
 # LINKVIO
 
-LINKVIO is a Laravel-based SEO publishing marketplace. The current foundation includes a Blade public homepage, advertiser/publisher registration, email verification and password recovery, role-protected workspaces, account settings, publisher website submissions, admin approval/rejection, and an approved-only publisher directory with validated filters. Orders, payments, payouts, and the remaining administration workflows are not implemented yet.
+LINKVIO is a Laravel-based SEO publishing marketplace. It includes a Blade public homepage, advertiser/publisher registration, email verification and password recovery, role-protected workspaces, account settings, publisher website submissions, admin approval/rejection, an approved-only publisher directory, checkout/order records, and order-scoped buyer/publisher messaging.
 
 Administrators can create and manage SEO blog posts in the protected admin workspace. Published posts are listed at `/blog`, individual articles have canonical URLs and Article structured data, and `/blog/sitemap.xml` lists published articles.
 
@@ -49,19 +49,25 @@ Public registration permits only `advertiser` and `publisher` roles. Privileged 
 
 To grant local super administrator access, create an account normally, verify its email, then run `php artisan app:make-admin your-email@example.com` and confirm the prompt. Sign in at `/login` with that account's own email and password, then open `/admin/dashboard`. There are no built-in administrator credentials; do not add shared default passwords or publish credentials in the repository.
 
-Advertiser order processing, checkout, payment verification, payouts, and most other admin management screens are future phases.
+Advertisers can place an order through Stripe Checkout. INR listings also support Razorpay checkout; Razorpay payments are verified against the signed callback and captured payment details, with a signed webhook as a fallback. Configure `RAZORPAY_KEY`, `RAZORPAY_SECRET`, and `RAZORPAY_WEBHOOK_SECRET` in `.env`, then set the Razorpay webhook URL to `/razorpay/webhook` and subscribe to `payment.captured`. Never commit live credentials. Payouts and most other admin management screens are future phases.
 
 ## Marketplace data
 
-Only active websites with `status = approved` and a successful ownership verification appear in public search or on the homepage. An administrator can explicitly override verification when approving a listing; the reason and administrator are recorded in the audit log. Listing approval and technical ownership verification are separate decisions. The initial database includes publisher and advertiser profiles, website categories, and website listings. SEO metrics are nullable and display as “Not available” until imported from a real provider. Do not seed invented metrics or use sample listings as live inventory.
+Only active websites with `status = approved` and a successful ownership verification appear in public search or on the homepage. An administrator can explicitly override verification when approving a listing; the reason and administrator are recorded in the audit log. Listing approval and technical ownership verification are separate decisions. The initial database includes publisher and advertiser profiles, website categories, and website listings. Publishers can enter monthly website visitors and Ahrefs organic-traffic estimates when submitting a listing; these values are clearly marked publisher-reported and are not automatically verified. Other SEO metrics remain “Not available” until imported from a real provider. Do not seed invented metrics or use sample listings as live inventory.
 
 ## Publisher workspace
 
-Verified publishers can edit their business profile, submit and update website listings, verify website ownership with a unique HTML meta tag from the listing's edit/details page, see moderation notes, and pause or resume an approved listing. Add the displayed `<meta name="yourmarketplace-verification" content="...">` tag to the homepage `<head>` (WordPress, Laravel Blade, and custom HTML are supported), publish the homepage, then return to the listing and select **Verify website**. A successful check displays a **Verified** status, a verification timestamp, and a success message; a missing tag or mismatched token displays an error, and the publisher can retry after one minute. The status is also visible in **Your websites → Ownership verification**. The verifier requires a publicly accessible homepage, validates every DNS result and redirect destination, pins requests to a validated public IP, and limits time and response size. It blocks private/reserved network addresses. Website ownership verification does not itself approve a listing: the **Approved** badge refers to listing review, not whether the meta tag has been verified. Publishers can also save their Indian bank account details from **Profile → Bank details** for future manual transfers; account holder names and account numbers are encrypted at rest. This only saves payout details—orders, checkout, and actual payouts are not implemented. Publishers can submit support requests and see only their own requests. Publisher order acceptance, content-file access, delivery verification, earnings, and payouts are not active until their order and financial workflows are implemented.
+Verified publishers can edit their business profile, enter monthly website visitors and Ahrefs organic-traffic estimates, submit and update website listings, verify website ownership with a unique HTML meta tag from the listing's edit/details page, see moderation notes, and pause or resume an approved listing. The traffic values are publisher-reported and are not automatically verified. Add the displayed `<meta name="yourmarketplace-verification" content="...">` tag to the homepage `<head>` (WordPress, Laravel Blade, and custom HTML are supported), publish the homepage, then return to the listing and select **Verify website**. A successful check displays a **Verified** status, a verification timestamp, and a success message; a missing tag or mismatched token displays an error, and the publisher can retry after one minute. The status is also visible in **Your websites → Ownership verification**. The verifier requires a publicly accessible homepage, validates every DNS result and redirect destination, pins requests to a validated public IP, and limits time and response size. It blocks private/reserved network addresses. Website ownership verification does not itself approve a listing: the **Approved** badge refers to listing review, not whether the meta tag has been verified. Publishers can also save their Indian bank account details from **Profile → Bank details** for future manual transfers; account holder names and account numbers are encrypted at rest. Publishers can submit support requests and see only their own requests. Order conversations are available from **Orders & messages** in the publisher workspace and **My orders** in the advertiser workspace; messages are private to the buyer and assigned publisher, support polling, read receipts, in-app notifications, optional email alerts, and private image/PDF/DOC/DOCX attachments. Payouts, order acceptance, delivery verification, earnings, and actual payouts are not active.
+
+## Publisher SEO analysis
+
+Submitting a publisher website automatically requests metrics from SEMrush, Ahrefs, Similarweb, Moz, and Majestic. The listing details page shows a provider-by-provider status and metric values, highlights DR/DA/TF/CF/Authority Score/monthly visits, offers a throttled refresh action, and keeps timestamped provider snapshots. A missing credential, API error, or metric omitted by a provider is shown as unavailable; no SEO values are generated or estimated locally. The existing publisher-entered monthly visitor and organic traffic fields remain separate and publisher-reported.
+
+Set the provider credentials in `.env` to enable the corresponding integrations: `SEMRUSH_API_KEY` (and optionally `SEMRUSH_DATABASE`), `AHREFS_API_KEY`, `SIMILARWEB_API_KEY`, `MOZ_ACCESS_ID` plus `MOZ_SECRET_KEY`, and `MAJESTIC_API_KEY`. Providers without credentials are skipped and displayed as not configured. Provider API plan access, quotas, and domain coverage are controlled by each provider. `SEO_PROVIDER_TIMEOUT` sets the per-request timeout. After configuring production credentials, clear cached Laravel configuration with `php artisan config:clear` (or rebuild it with `php artisan config:cache`).
 
 ## Content writer workflow
 
-Run migrations and seed the starter article categories with `php artisan migrate` and `php artisan db:seed --class=Database\Seeders\ArticleCategorySeeder`. A super administrator can create SEO manager and content writer accounts at `/admin/writers`; Laravel sends the normal email verification notification, and each person signs in through the existing `/login` page. SEO managers create briefs, assign writers, manage keywords and metadata, and approve or request changes. Writers can only edit their assigned draft or changes-requested articles and submit them for review. Only a super administrator (including existing legacy `admin` accounts) can publish an SEO-approved article. Rich text is sanitized on save and render; featured images are stored on Laravel's public disk, so configure `php artisan storage:link` for local image URLs.
+Run migrations and seed the starter article categories with `php artisan migrate` and `php artisan db:seed --class=Database\Seeders\ArticleCategorySeeder`. A super administrator can create SEO manager and content writer accounts at `/admin/writers`; Laravel sends the normal email verification notification, and each person signs in through the existing `/login` page. SEO managers create briefs, assign writers, manage keywords and metadata, and approve or request changes. Writers can only edit their assigned draft or changes-requested articles and submit them for review. Only a super administrator (including existing legacy `admin` accounts) can publish an SEO-approved article. The article editor provides visual paragraph, heading, list, quote, image and divider blocks with a sandboxed preview. Content is sanitized on save and render; featured images are stored on Laravel's public disk, so configure `php artisan storage:link` for local image URLs.
 
 ## Local demo accounts
 
@@ -95,11 +101,47 @@ npm audit
 
 ## Production deployment
 
-- Use PHP/MySQL versions and extensions supported by the deployed Laravel 12 application.
-- Set `APP_ENV=production`, `APP_DEBUG=false`, a production `APP_URL`, and a unique `APP_KEY`.
-- Use a dedicated least-privilege MySQL user and secret values stored outside source control.
-- Configure production mail, queue, cache, and session services; do not use the local `log` mailer or development defaults.
-- Build frontend assets with `npm ci && npm run build`.
-- Run `php artisan migrate --force`, then `php artisan optimize` as part of deployment.
-- Serve Laravel through the `public` directory, enable HTTPS, and establish monitored database/file backups.
-- Run queue workers under a process supervisor when queued jobs are introduced.
+### Hostinger shared hosting
+
+The app is ready to deploy, but Hostinger-specific values (database host/name/user, domain, and mail credentials) must come from your hPanel account. Never upload the local `.env` or put production secrets in Git.
+
+1. In hPanel, confirm the hosting plan supports PHP 8.2 or newer and the required PHP extensions (`curl`, `dom`, `pdo_mysql`, `mbstring`, `openssl`, `fileinfo`, and `zip`). Select a MySQL-compatible database and enable HTTPS for the domain.
+2. Create a production database and a dedicated database user in hPanel. Grant that user access to the app database and note the exact host, database name, username, and password shown there.
+3. Upload the complete Laravel project to a directory outside the web root (for example, `domains/example.com/laravel-app`). The domain's document root must be the project's `public` directory. Never point the domain at the project root.
+   - If your plan does not let you set a custom document root, keep the Laravel project outside `public_html`, copy only the contents of its `public` directory into `public_html`, and update `public_html/index.php` paths for `storage/framework/maintenance.php`, `vendor/autoload.php`, and `bootstrap/app.php` to point to the private project directory. Do not copy `.env`, `vendor`, or the rest of the project into `public_html`.
+4. Put the production `.env` in the Laravel project root (next to `artisan`), not in `public` or `public_html`. Set at least:
+
+   ```dotenv
+   APP_ENV=production
+   APP_DEBUG=false
+   APP_URL=https://example.com
+   DB_CONNECTION=mysql
+   DB_HOST=<host shown in hPanel>
+   DB_PORT=3306
+   DB_DATABASE=<database name shown in hPanel>
+   DB_USERNAME=<database user shown in hPanel>
+   DB_PASSWORD=<database password>
+   ```
+
+   Use the database port shown in hPanel if it differs. Generate `APP_KEY` once with `php artisan key:generate` and retain it for future deployments; changing it can invalidate sessions and encrypted data. Configure real SMTP credentials before relying on verification or password-reset emails.
+5. Build the frontend assets from the project directory (locally or over SSH), then upload the resulting `public/build` directory if you built locally:
+
+   ```sh
+   npm ci
+   npm run build
+   ```
+
+6. Install production PHP dependencies from the project directory. If SSH/Composer is available:
+
+   ```sh
+   composer install --no-dev --optimize-autoloader
+   php artisan migrate --force
+   php artisan db:seed --force
+   php artisan storage:link
+   php artisan optimize
+   ```
+
+   `db:seed` creates the initial website and article categories; it does not create demo accounts. Ensure `storage` and `bootstrap/cache` are writable by PHP. If the `public` directory was copied to `public_html`, make sure its `storage` path serves files from the Laravel project's `storage/app/public` directory; verify this with a test upload.
+7. Open the HTTPS domain and test registration, login, email delivery, database-backed sessions, and image uploads. Keep regular database and uploaded-file backups. Do not run the demo-data seeder in production.
+
+The configured queue uses the database driver; queued work needs a worker process. If the hosting plan cannot keep a worker running, configure a supported alternative before relying on queued jobs. For deployment errors, check the Laravel log in `storage/logs` and Hostinger's PHP error log; never enable `APP_DEBUG` on the public site.

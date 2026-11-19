@@ -60,6 +60,14 @@
                 <form id="send-verification" method="POST" action="{{ route('verification.send') }}">@csrf</form>
             </section>
             <section class="profile-section">
+                <h2>Switch account type</h2>
+                <p>Your profile data, websites, and orders will be kept. You can switch back at any time.</p>
+                <form method="POST" action="{{ route('profile.switch-role') }}" onsubmit="return confirm('Switch account type? Your existing profile, websites, and orders will be kept.')">
+                    @csrf
+                    <button class="btn btn-primary" type="submit">Switch to {{ $user->role === \App\Enums\UserRole::Publisher ? 'buyer' : 'publisher' }}</button>
+                </form>
+            </section>
+            <section class="profile-section">
                 <h2>Change password</h2>
                 <p>Use a strong, unique password to keep your account secure.</p>
                 <form method="POST" action="{{ route('password.update') }}" class="form-stack">

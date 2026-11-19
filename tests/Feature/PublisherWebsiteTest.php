@@ -23,6 +23,7 @@ class PublisherWebsiteTest extends TestCase
 
         $this->get(route('publisher.websites.create'))
             ->assertOk()
+            ->assertDontSee('Audience country')
             ->assertSee('Submit website for review');
     }
 
@@ -36,6 +37,8 @@ class PublisherWebsiteTest extends TestCase
                 'description' => 'A publication for business readers.',
                 'country_code' => 'us',
                 'language_code' => 'en',
+                'monthly_visitors' => '12000',
+                'organic_traffic' => '8500',
                 'guest_post_price' => '120.05',
                 'link_insertion_price' => '50',
             ])
@@ -47,6 +50,8 @@ class PublisherWebsiteTest extends TestCase
             'publisher_id' => $publisher->id,
             'domain' => 'example.com',
             'country_code' => 'US',
+            'monthly_visitors' => 12000,
+            'organic_traffic' => 8500,
             'guest_post_price_cents' => 12005,
             'link_insertion_price_cents' => 5000,
             'currency' => 'USD',
@@ -54,6 +59,10 @@ class PublisherWebsiteTest extends TestCase
         ]);
         $this->get(route('publisher.websites.edit', $website))
             ->assertOk()
+            ->assertSee('Website visitors per month')
+            ->assertSee('Ahrefs organic traffic per month')
+            ->assertSee('value="12000"', false)
+            ->assertSee('value="8500"', false)
             ->assertSee('Ownership verification')
             ->assertSee('Pending')
             ->assertSee('HTML Meta Tag')
@@ -66,6 +75,22 @@ class PublisherWebsiteTest extends TestCase
             ->assertOk()
             ->assertSee('Ownership verification')
             ->assertSee('Verify website');
+    }
+
+    public function test_publisher_traffic_metrics_must_be_non_negative_integers(): void
+    {
+        $publisher = User::factory()->create(['role' => UserRole::Publisher]);
+
+        $this->actingAs($publisher)
+            ->from(route('publisher.websites.create'))
+            ->post(route('publisher.websites.store'), [
+                'domain' => 'example.com',
+                'monthly_visitors' => '-1',
+                'organic_traffic' => '12.5',
+                'guest_post_price' => '100',
+            ])
+            ->assertRedirect(route('publisher.websites.create'))
+            ->assertSessionHasErrors(['monthly_visitors', 'organic_traffic']);
     }
 
     public function test_publisher_must_set_at_least_one_positive_service_price(): void

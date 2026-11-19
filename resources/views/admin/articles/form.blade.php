@@ -50,14 +50,26 @@
                     <div class="rich-editor-toolbar" role="toolbar" aria-label="Article formatting">
                         <button class="btn btn-sm btn-outline-secondary" type="button" data-editor-command="bold"><strong>B</strong></button>
                         <button class="btn btn-sm btn-outline-secondary" type="button" data-editor-command="italic"><em>I</em></button>
-                        <button class="btn btn-sm btn-outline-secondary" type="button" data-editor-command="formatBlock" data-editor-value="h2">Heading</button>
-                        <button class="btn btn-sm btn-outline-secondary" type="button" data-editor-command="insertUnorderedList">Bullets</button>
-                        <button class="btn btn-sm btn-outline-secondary" type="button" data-editor-command="formatBlock" data-editor-value="blockquote">Quote</button>
                         <button class="btn btn-sm btn-outline-secondary" type="button" data-editor-command="createLink" data-editor-value="prompt">Link</button>
                     </div>
-                    <div id="content-editor" class="rich-editor" data-rich-editor role="textbox" aria-multiline="true" aria-label="Article content">{!! old('content') ? app(\App\Support\ArticleContentSanitizer::class)->sanitize(old('content')) : $editorContent !!}</div>
-                    <textarea class="form-control rich-editor-fallback" id="content" name="content" data-rich-editor-source rows="12">{{ old('content', $article->content) }}</textarea>
-                    <span class="form-hint">Formatting is sanitized before saving. Only safe headings, paragraphs, lists, emphasis, quotes, code, and links are retained.</span>
+                    <div class="page-editor" data-page-editor>
+                        <div class="page-editor-toolbar" role="toolbar" aria-label="Add content blocks">
+                            <span>Add block</span>
+                            <button class="btn btn-sm btn-outline-secondary" type="button" data-page-block="paragraph">Paragraph</button>
+                            <button class="btn btn-sm btn-outline-secondary" type="button" data-page-block="heading">Heading</button>
+                            <button class="btn btn-sm btn-outline-secondary" type="button" data-page-block="subheading">Subheading</button>
+                            <button class="btn btn-sm btn-outline-secondary" type="button" data-page-block="list">Bulleted list</button>
+                            <button class="btn btn-sm btn-outline-secondary" type="button" data-page-block="numbered-list">Numbered list</button>
+                            <button class="btn btn-sm btn-outline-secondary" type="button" data-page-block="quote">Quote</button>
+                            <button class="btn btn-sm btn-outline-secondary" type="button" data-page-block="image">Image</button>
+                            <button class="btn btn-sm btn-outline-secondary" type="button" data-page-block="divider">Divider</button>
+                            <button class="btn btn-sm btn-outline-primary ms-auto" type="button" data-page-preview-toggle aria-expanded="false">Preview</button>
+                        </div>
+                        <div id="content-editor" class="rich-editor page-editor-canvas" data-page-editor-canvas role="textbox" aria-multiline="true" aria-label="Article page content">{!! old('content') ? app(\App\Support\ArticleContentSanitizer::class)->sanitize(old('content')) : $editorContent !!}</div>
+                        <iframe class="page-editor-preview" data-page-preview title="Article preview" sandbox hidden></iframe>
+                    </div>
+                    <textarea class="form-control rich-editor-fallback" id="content" name="content" data-page-editor-source rows="12">{{ old('content', $article->content) }}</textarea>
+                    <span class="form-hint">Add and format blocks like a page editor. Changes are sanitized before saving; images must use a safe HTTP, HTTPS, or site-relative URL.</span>
                     @error('content')<p class="field-error">{{ $message }}</p>@enderror
                 </div>
 

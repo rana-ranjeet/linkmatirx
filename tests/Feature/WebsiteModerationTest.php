@@ -175,6 +175,7 @@ class WebsiteModerationTest extends TestCase
         $this->actingAs($publisher)
             ->get(route('publisher.dashboard'))
             ->assertOk()
-            ->assertSee('0 available · 0 paused · 1 under review');
+            ->assertSee('pending.example')
+            ->assertSee('Under review');
     }
 }

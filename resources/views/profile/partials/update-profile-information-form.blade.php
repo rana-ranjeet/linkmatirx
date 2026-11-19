@@ -47,6 +47,15 @@
             @endif
         </div>
 
+        <div class="mt-4">
+            <input type="hidden" name="email_order_messages" value="0">
+            <label class="inline-flex items-center gap-2 text-sm text-gray-700">
+                <input type="checkbox" name="email_order_messages" value="1" @checked(old('email_order_messages', $user->email_order_messages))>
+                <span>{{ __('Email me when I receive an order message') }}</span>
+            </label>
+            <x-input-error class="mt-2" :messages="$errors->get('email_order_messages')" />
+        </div>
+
         <div class="flex items-center gap-4">
             <x-primary-button>{{ __('Save') }}</x-primary-button>
 

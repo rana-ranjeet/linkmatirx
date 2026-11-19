@@ -7,12 +7,14 @@ use App\Http\Controllers\Admin\AuditLogController;
 use App\Http\Controllers\Admin\ArticleController;
 use App\Http\Controllers\Admin\UserManagementController;
 use App\Http\Controllers\Admin\WriterManagementController;
+use App\Http\Controllers\Advertiser\CheckoutController;
 use App\Http\Controllers\Advertiser\WebsiteFavoriteController;
 use App\Http\Controllers\BlogController;
 use App\Http\Controllers\ContactController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\HomeController;
 use App\Http\Controllers\MarketplaceController;
+use App\Http\Controllers\OrderMessageController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\PublicPageController;
 use App\Http\Controllers\Publisher\WebsiteController;
@@ -49,13 +51,26 @@ Route::get('/dashboard', [DashboardController::class, 'redirect'])
 
 Route::middleware(['auth', 'active', 'verified', 'role:advertiser'])->prefix('advertiser')->name('advertiser.')->group(function () {
     Route::get('/dashboard', [DashboardController::class, 'show'])->name('dashboard');
+    Route::get('/orders', [OrderMessageController::class, 'index'])->name('orders.index');
+    Route::get('/orders/{order}', [OrderMessageController::class, 'show'])->name('orders.show');
     Route::get('/favorites', [WebsiteFavoriteController::class, 'index'])->name('favorites.index');
     Route::post('/favorites/{website}', [WebsiteFavoriteController::class, 'store'])->name('favorites.store');
     Route::delete('/favorites/{website}', [WebsiteFavoriteController::class, 'destroy'])->name('favorites.destroy');
+    Route::post('/checkout/{website}', [CheckoutController::class, 'store'])->name('checkout.store');
+    Route::get('/orders/{order}/success', [CheckoutController::class, 'success'])->name('checkout.success');
+    Route::get('/orders/{order}/cancel', [CheckoutController::class, 'cancel'])->name('checkout.cancel');
+    Route::post('/orders/{order}/razorpay/verify', [CheckoutController::class, 'verifyRazorpayPayment'])
+        ->middleware('throttle:10,1')
+        ->name('checkout.razorpay.verify');
 });
+
+Route::post('/stripe/webhook', [CheckoutController::class, 'webhook'])->name('stripe.webhook');
+Route::post('/razorpay/webhook', [CheckoutController::class, 'razorpayWebhook'])->name('razorpay.webhook');
 
 Route::middleware(['auth', 'active', 'verified', 'role:publisher'])->prefix('publisher')->name('publisher.')->group(function () {
     Route::get('/dashboard', PublisherDashboardController::class)->name('dashboard');
+    Route::get('/orders', [OrderMessageController::class, 'index'])->name('orders.index');
+    Route::get('/orders/{order}', [OrderMessageController::class, 'show'])->name('orders.show');
     Route::get('/support', [PublisherSupportController::class, 'index'])->name('support.index');
     Route::post('/support', [PublisherSupportController::class, 'store'])->middleware('throttle:5,1')->name('support.store');
     Route::get('/websites', [WebsiteController::class, 'index'])->name('websites.index');
@@ -63,8 +78,20 @@ Route::middleware(['auth', 'active', 'verified', 'role:publisher'])->prefix('pub
     Route::post('/websites', [WebsiteController::class, 'store'])->name('websites.store');
     Route::get('/websites/{website}/edit', [WebsiteController::class, 'edit'])->name('websites.edit');
     Route::put('/websites/{website}', [WebsiteController::class, 'update'])->name('websites.update');
+    Route::post('/websites/{website}/seo/refresh', [WebsiteController::class, 'refreshSeo'])->middleware('throttle:3,1')->name('websites.seo.refresh');
     Route::post('/websites/{website}/verify', [WebsiteController::class, 'verify'])->middleware('throttle:5,1')->name('websites.verify');
     Route::patch('/websites/{website}/availability', [WebsiteController::class, 'updateAvailability'])->name('websites.availability');
+});
+
+Route::middleware(['auth', 'active', 'verified', 'role:advertiser,publisher'])->group(function () {
+    Route::post('/notifications/{notification}/open', [OrderMessageController::class, 'openNotification'])
+        ->name('order-messages.notifications.open');
+    Route::get('/orders/{order}/messages', [OrderMessageController::class, 'messages'])->name('orders.messages.list');
+    Route::post('/orders/{order}/messages', [OrderMessageController::class, 'store'])
+        ->middleware('throttle:30,1')
+        ->name('orders.messages.store');
+    Route::get('/orders/{order}/messages/{message}/attachment', [OrderMessageController::class, 'download'])
+        ->name('orders.messages.download');
 });
 
 Route::middleware(['auth', 'active', 'verified', 'role:content_writer'])->prefix('writer')->name('writer.')->group(function () {
@@ -90,7 +117,10 @@ Route::middleware(['auth', 'active', 'verified', 'role:admin,super_admin'])->pre
     Route::get('/dashboard', AdminDashboardController::class)->name('dashboard');
     Route::get('/audit-logs', [AuditLogController::class, 'index'])->name('audit.index');
     Route::get('/users', [UserManagementController::class, 'index'])->name('users.index');
+    Route::get('/users/{user}', [UserManagementController::class, 'show'])->name('users.show');
+    Route::post('/users', [UserManagementController::class, 'store'])->name('users.store');
     Route::patch('/users/{user}', [UserManagementController::class, 'update'])->name('users.update');
+    Route::delete('/users/{user}', [UserManagementController::class, 'destroy'])->name('users.destroy');
     Route::get('/writers', [WriterManagementController::class, 'index'])->name('writers.index');
     Route::post('/writers', [WriterManagementController::class, 'store'])->name('writers.store');
     Route::patch('/writers/{user}/role', [WriterManagementController::class, 'updateRole'])->name('writers.role');
@@ -107,6 +137,9 @@ Route::middleware(['auth', 'active', 'verified', 'role:admin,super_admin'])->pre
 Route::middleware(['auth', 'active', 'verified'])->group(function () {
     Route::get('/profile', [ProfileController::class, 'edit'])->name('profile.edit');
     Route::patch('/profile', [ProfileController::class, 'update'])->name('profile.update');
+    Route::post('/profile/switch-role', [ProfileController::class, 'switchRole'])
+        ->middleware('role:advertiser,publisher')
+        ->name('profile.switch-role');
     Route::delete('/profile', [ProfileController::class, 'destroy'])->name('profile.destroy');
 });
 

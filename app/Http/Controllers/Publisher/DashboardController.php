@@ -26,7 +26,9 @@ class DashboardController extends Controller
             ],
             'profile' => $publisher->publisherProfile,
             'openSupportCount' => ContactInquiry::where('user_id', $publisher->id)->where('status', 'open')->count(),
-            'recentWebsites' => (clone $websites)->latest()->limit(5)->get(),
+            'orderCount' => $publisher->publishedOrders()->count(),
+            'unreadOrderMessages' => $publisher->receivedOrderMessages()->whereNull('read_at')->count(),
+            'recentWebsites' => (clone $websites)->with('category')->latest()->limit(5)->get(),
         ]);
     }
 }

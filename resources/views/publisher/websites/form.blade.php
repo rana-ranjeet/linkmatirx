@@ -1,6 +1,22 @@
 @extends('layouts.site')
 
 @php($isEditing = $website->exists)
+@php($seoProviders = [
+    'semrush' => ['name' => 'SEMrush', 'metrics' => ['authority_score' => 'Authority Score', 'organic_traffic' => 'Organic Traffic', 'paid_traffic' => 'Paid Traffic', 'organic_keywords' => 'Organic Keywords', 'backlinks' => 'Backlinks']],
+    'ahrefs' => ['name' => 'Ahrefs', 'metrics' => ['domain_rating' => 'Domain Rating (DR)', 'url_rating' => 'URL Rating (UR)', 'referring_domains' => 'Referring Domains', 'total_backlinks' => 'Total Backlinks', 'new_backlinks' => 'New Backlinks', 'lost_backlinks' => 'Lost Backlinks']],
+    'similarweb' => ['name' => 'Similarweb', 'metrics' => ['monthly_visits' => 'Monthly Visits', 'total_website_traffic' => 'Total Website Traffic', 'bounce_rate' => 'Bounce Rate', 'pages_per_visit' => 'Pages Per Visit', 'average_visit_duration' => 'Average Visit Duration', 'traffic_sources' => 'Traffic Sources', 'country_wise_traffic' => 'Country-wise Traffic']],
+    'moz' => ['name' => 'Moz', 'metrics' => ['domain_authority' => 'Domain Authority (DA)', 'page_authority' => 'Page Authority (PA)', 'spam_score' => 'Spam Score', 'linking_root_domains' => 'Linking Root Domains']],
+    'majestic' => ['name' => 'Majestic', 'metrics' => ['trust_flow' => 'Trust Flow (TF)', 'citation_flow' => 'Citation Flow (CF)', 'topical_trust_flow' => 'Topical Trust Flow', 'external_backlinks' => 'External Backlinks', 'referring_domains' => 'Referring Domains']],
+])
+@php($seoData = $website->seo_metrics ?? [])
+@php($coreSeoMetrics = [
+    'DR' => $seoData['ahrefs']['metrics']['domain_rating'] ?? null,
+    'DA' => $seoData['moz']['metrics']['domain_authority'] ?? null,
+    'TF' => $seoData['majestic']['metrics']['trust_flow'] ?? null,
+    'CF' => $seoData['majestic']['metrics']['citation_flow'] ?? null,
+    'Authority Score' => $seoData['semrush']['metrics']['authority_score'] ?? null,
+    'Monthly Traffic' => $seoData['similarweb']['metrics']['monthly_visits'] ?? null,
+])
 
 @section('title', $isEditing ? 'Edit website' : 'Add a website')
 
@@ -10,7 +26,7 @@
             <a class="back-link" href="{{ route('publisher.websites.index') }}">&larr; Your websites</a>
             <p class="eyebrow mt-3">Publisher workspace</p>
             <h1>{{ $isEditing ? 'Edit website listing' : 'Add a website' }}</h1>
-            <p>Provide accurate listing details. SEO metrics are managed separately and will never be invented.</p>
+            <p>Provide accurate listing details. Provider metrics are fetched after submission; publisher-reported traffic remains separate.</p>
         </div>
     </section>
     <section class="section-space">
@@ -42,9 +58,28 @@
                     <textarea class="form-control" id="description" name="description" rows="5" maxlength="10000" placeholder="Describe the publication and the topics it covers.">{{ old('description', $website->description) }}</textarea>
                     @error('description')<p class="field-error">{{ $message }}</p>@enderror
                 </div>
-                <div class="form-row">
-                    <div><label class="form-label" for="country_code">Audience country</label><input class="form-control" id="country_code" name="country_code" type="text" maxlength="2" value="{{ old('country_code', $website->country_code) }}" placeholder="US">@error('country_code')<p class="field-error">{{ $message }}</p>@enderror</div>
-                    <div><label class="form-label" for="language_code">Language code</label><input class="form-control" id="language_code" name="language_code" type="text" maxlength="10" value="{{ old('language_code', $website->language_code) }}" placeholder="en">@error('language_code')<p class="field-error">{{ $message }}</p>@enderror</div>
+                <div>
+                    <label class="form-label" for="language_code">Language code</label>
+                    <input class="form-control" id="language_code" name="language_code" type="text" maxlength="10" value="{{ old('language_code', $website->language_code) }}" placeholder="en">
+                    @error('language_code')<p class="field-error">{{ $message }}</p>@enderror
+                </div>
+                <div>
+                    <h2 class="h5">Monthly traffic (optional)</h2>
+                    <p class="form-hint">These figures are entered by you and are not automatically verified by LINKVIO.</p>
+                    <div class="form-row">
+                        <div>
+                            <label class="form-label" for="monthly_visitors">Website visitors per month</label>
+                            <input class="form-control" id="monthly_visitors" name="monthly_visitors" type="number" min="0" max="4294967295" step="1" value="{{ old('monthly_visitors', $website->monthly_visitors) }}">
+                            <small class="form-hint">Your site's monthly visitors from an analytics tool.</small>
+                            @error('monthly_visitors')<p class="field-error">{{ $message }}</p>@enderror
+                        </div>
+                        <div>
+                            <label class="form-label" for="organic_traffic">Ahrefs organic traffic per month</label>
+                            <input class="form-control" id="organic_traffic" name="organic_traffic" type="number" min="0" max="4294967295" step="1" value="{{ old('organic_traffic', $website->organic_traffic) }}">
+                            <small class="form-hint">Enter the monthly organic traffic estimate shown in Ahrefs.</small>
+                            @error('organic_traffic')<p class="field-error">{{ $message }}</p>@enderror
+                        </div>
+                    </div>
                 </div>
                 <div class="form-row">
                     <div>
@@ -66,6 +101,94 @@
                     <button class="btn btn-primary" type="submit">{{ $isEditing ? 'Save and submit for review' : 'Submit website for review' }}</button>
                 </div>
             </form>
+            <section class="profile-section seo-analysis-panel" id="seo-analysis" aria-labelledby="seo-analysis-heading">
+                <div class="publisher-heading seo-analysis-heading">
+                    <div>
+                        <p class="eyebrow">Website analytics</p>
+                        <h2 id="seo-analysis-heading">SEO analysis</h2>
+                        <p>Metrics are fetched from the providers below. Missing credentials or provider data are shown as N/A.</p>
+                    </div>
+                    @if ($isEditing)
+                        <form method="POST" action="{{ route('publisher.websites.seo.refresh', $website) }}">
+                            @csrf
+                            <button class="btn btn-outline-primary" type="submit">Refresh SEO data</button>
+                        </form>
+                    @endif
+                </div>
+                <div class="seo-analysis-meta">
+                    <span>Analysis status</span>
+                    @php($analysisStatus = $website->seo_analysis_status ?? 'pending')
+                    <span class="status-badge status-{{ $analysisStatus }}">{{ str($analysisStatus)->replace('_', ' ')->headline() }}</span>
+                    <span>Last updated</span>
+                    <strong>{{ $website->seo_analyzed_at?->format('Y-m-d H:i T') ?? 'Never' }}</strong>
+                </div>
+                @if (! $isEditing)
+                    <p class="form-hint">Submit this website to automatically start its first analysis.</p>
+                @endif
+                <div class="seo-highlight-grid">
+                    @foreach ($coreSeoMetrics as $label => $value)
+                        <article class="seo-highlight-card">
+                            <span>{{ $label }}</span>
+                            <strong>{{ $value !== null ? (is_numeric($value) ? rtrim(rtrim(number_format((float) $value, 2, '.', ','), '0'), '.') : $value) : 'N/A' }}</strong>
+                        </article>
+                    @endforeach
+                </div>
+                <div class="seo-provider-grid">
+                    @foreach ($seoProviders as $providerKey => $provider)
+                        @php($providerData = $seoData[$providerKey] ?? [])
+                        @php($providerStatus = $providerData['status'] ?? ($isEditing ? 'pending' : 'pending'))
+                        <article class="seo-provider-card">
+                            <div class="seo-provider-title">
+                                <h3>{{ $provider['name'] }}</h3>
+                                <span class="status-badge status-{{ $providerStatus }}">{{ str($providerStatus)->replace('_', ' ')->headline() }}</span>
+                            </div>
+                            <dl class="seo-provider-metrics">
+                                @foreach ($provider['metrics'] as $metricKey => $label)
+                                    @php($metricValue = $providerData['metrics'][$metricKey] ?? null)
+                                    <div>
+                                        <dt>{{ $label }}</dt>
+                                        <dd>
+                                            @if (is_array($metricValue))
+                                                {{ $metricValue !== [] ? json_encode($metricValue, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE) : 'N/A' }}
+                                            @elseif ($metricValue !== null)
+                                                {{ is_numeric($metricValue) ? rtrim(rtrim(number_format((float) $metricValue, 2, '.', ','), '0'), '.') : $metricValue }}
+                                            @else
+                                                N/A
+                                            @endif
+                                        </dd>
+                                    </div>
+                                @endforeach
+                            </dl>
+                            @if (! empty($providerData['message']))
+                                <p class="seo-provider-message">{{ $providerData['message'] }}</p>
+                            @elseif (! $isEditing)
+                                <p class="seo-provider-message">Analysis starts after website submission.</p>
+                            @endif
+                        </article>
+                    @endforeach
+                </div>
+                @if ($isEditing && $seoHistory->isNotEmpty())
+                    <div class="seo-history">
+                        <h3>Metric history</h3>
+                        <div class="table-responsive">
+                            <table class="table listing-table align-middle">
+                                <thead><tr><th>Analyzed</th><th>Domain</th><th>Provider</th><th>Status</th><th>Snapshot</th></tr></thead>
+                                <tbody>
+                                    @foreach ($seoHistory as $snapshot)
+                                        <tr>
+                                            <td>{{ $snapshot->analyzed_at->format('Y-m-d H:i T') }}</td>
+                                            <td>{{ $snapshot->domain }}</td>
+                                            <td>{{ $seoProviders[$snapshot->provider]['name'] ?? str($snapshot->provider)->headline() }}</td>
+                                            <td>{{ str($snapshot->status)->replace('_', ' ')->headline() }}</td>
+                                            <td><details><summary>View metrics</summary><code>{{ json_encode($snapshot->metrics, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE) }}</code></details></td>
+                                        </tr>
+                                    @endforeach
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                @endif
+            </section>
             @if ($isEditing)
                 @php($verificationStatus = $website->verification_status ?? 'pending')
                 @php($metaTag = '<meta name="yourmarketplace-verification" content="'.$website->verification_token.'">')
