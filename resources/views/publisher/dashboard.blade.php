@@ -38,6 +38,52 @@
             </article>
         </div>
 
+        <section class="publisher-dashboard-panel publisher-recent-panel" aria-labelledby="publisher-earnings-heading">
+            <div class="publisher-panel-heading">
+                <div><h2 id="publisher-earnings-heading">Earnings overview</h2><p>Balances are separated by currency.</p></div>
+                <a class="publisher-view-all" href="{{ route('publisher.payments.index') }}">Payments &amp; payouts <span aria-hidden="true">→</span></a>
+            </div>
+            @forelse ($paymentBalances as $balance)
+                <div class="publisher-website-row">
+                    <div class="publisher-website-identity"><strong>{{ $balance['currency'] }}</strong></div>
+                    <div class="publisher-website-detail"><span class="publisher-detail-label">Total earnings</span><strong>{{ $balance['currency'] }} {{ number_format($balance['total_earnings_cents'] / 100, 2) }}</strong></div>
+                    <div class="publisher-website-detail"><span class="publisher-detail-label">Pending</span><span>{{ $balance['currency'] }} {{ number_format($balance['pending_earnings_cents'] / 100, 2) }}</span></div>
+                    <div class="publisher-website-detail"><span class="publisher-detail-label">Available</span><span>{{ $balance['currency'] }} {{ number_format($balance['available_cents'] / 100, 2) }}</span></div>
+                </div>
+            @empty
+                <p class="publisher-dashboard-empty">Earnings from completed orders will appear here.</p>
+            @endforelse
+        </section>
+
+        <section class="publisher-dashboard-panel publisher-recent-panel" aria-labelledby="article-orders-title">
+            <div class="publisher-panel-heading">
+                <div>
+                    <h2 id="article-orders-title">Guest post articles</h2>
+                    <p>Review buyer submissions and track publishing progress.</p>
+                </div>
+                <a class="publisher-view-all" href="{{ route('publisher.orders.index') }}">View all orders <span aria-hidden="true">→</span></a>
+            </div>
+            @if ($articleOrders->isNotEmpty())
+                <div class="publisher-website-list">
+                    @foreach ($articleOrders as $articleOrder)
+                        <a class="publisher-website-row" href="{{ route('publisher.orders.show', $articleOrder) }}">
+                            <div class="publisher-website-identity">
+                                <span class="publisher-site-avatar" aria-hidden="true">{{ strtoupper(substr($articleOrder->website->domain, 0, 1)) }}</span>
+                                <div><strong>{{ $articleOrder->website->domain }}</strong><span>Order #{{ $articleOrder->id }} · {{ $articleOrder->advertiser->name }}</span></div>
+                            </div>
+                            <div class="publisher-website-detail">
+                                <span class="publisher-detail-label">Article status</span>
+                                <span>{{ str($articleOrder->article->status)->replace('_', ' ')->headline() }}</span>
+                            </div>
+                            <span class="publisher-row-action">Open article <span aria-hidden="true">→</span></span>
+                        </a>
+                    @endforeach
+                </div>
+            @else
+                <p class="publisher-dashboard-empty">Paid guest post article orders will appear here.</p>
+            @endif
+        </section>
+
         <section class="publisher-dashboard-panel publisher-recent-panel" aria-labelledby="recent-websites-title">
             <div class="publisher-panel-heading">
                 <div>
@@ -122,6 +168,36 @@
                 <span><strong>Need help?</strong><small>Contact publisher support</small></span>
                 <span class="publisher-shortcut-arrow" aria-hidden="true">→</span>
             </a>
+        </section>
+        <section class="publisher-dashboard-panel mt-4" aria-labelledby="publisher-account-details-heading">
+            <div class="publisher-panel-heading">
+                <div>
+                    <h2 id="publisher-account-details-heading">Account details</h2>
+                    <p>Business information saved to your publisher profile.</p>
+                </div>
+                <a class="publisher-view-all" href="{{ route('profile.edit') }}">Edit account details <span aria-hidden="true">→</span></a>
+            </div>
+            @if ($profile)
+                <dl class="listing-public-grid">
+                    <div><dt>Business name</dt><dd>{{ $profile->business_name ?: 'Not provided' }}</dd></div>
+                    <div><dt>Business type</dt><dd>{{ $profile->business_type ? str($profile->business_type)->headline() : 'Not provided' }}</dd></div>
+                    <div><dt>Country</dt><dd>{{ $profile->country_code ?: 'Not provided' }}</dd></div>
+                    <div><dt>Phone</dt><dd>{{ $profile->phone ?: 'Not provided' }}</dd></div>
+                    <div><dt>Preferred currency</dt><dd>{{ $profile->currency ?: 'Not provided' }}</dd></div>
+                    <div><dt>Number of sites</dt><dd>{{ $profile->number_of_sites ?? 'Not provided' }}</dd></div>
+                    <div><dt>Link types offered</dt><dd>{{ $profile->do_follow_links ? str($profile->do_follow_links)->headline() : 'Not provided' }}</dd></div>
+                    <div><dt>Owns the sites</dt><dd>{{ $profile->owns_sites ? str($profile->owns_sites)->headline() : 'Not provided' }}</dd></div>
+                    <div><dt>Already selling articles</dt><dd>{{ $profile->already_selling_articles ? str($profile->already_selling_articles)->headline() : 'Not provided' }}</dd></div>
+                    @if ($profile->payout_account_number)
+                        <div><dt>Payout account holder</dt><dd>{{ $profile->payout_account_holder_name }}</dd></div>
+                        <div><dt>Payout bank</dt><dd>{{ $profile->payout_bank_name }}</dd></div>
+                        <div><dt>Payout account number</dt><dd>Ending in {{ substr($profile->payout_account_number, -4) }}</dd></div>
+                        <div><dt>Payout IFSC</dt><dd>{{ $profile->payout_ifsc_code }}</dd></div>
+                    @endif
+                </dl>
+            @else
+                <p class="publisher-dashboard-empty">Your publisher details are not set up yet. <a href="{{ route('profile.edit') }}">Add your account details</a>.</p>
+            @endif
         </section>
     </section>
 @endsection

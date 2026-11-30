@@ -8,6 +8,15 @@
     </section>
     <section class="section-space">
         <div class="container profile-wrap">
+            @if (session('status'))
+                <div class="alert alert-success" role="status">{{ session('status') }}</div>
+            @endif
+            @if ($errors->any())
+                <div class="alert alert-danger" role="alert">
+                    <p class="mb-1">Your changes could not be saved. Review the following fields:</p>
+                    <ul class="mb-0">@foreach ($errors->all() as $message)<li>{{ $message }}</li>@endforeach</ul>
+                </div>
+            @endif
             <section class="profile-section">
                 <h2>Profile information</h2>
                 <p>Update the name and email address associated with your account.</p>
@@ -37,20 +46,31 @@
                             <div><label class="form-label" for="already_selling_articles">Already selling articles?</label><select class="form-select" id="already_selling_articles" name="already_selling_articles"><option value="">Select</option>@foreach (['yes', 'no'] as $choice)<option value="{{ $choice }}" @selected(old('already_selling_articles', $publisherProfile?->already_selling_articles) === $choice)>{{ str($choice)->headline() }}</option>@endforeach</select>@error('already_selling_articles')<p class="field-error">{{ $message }}</p>@enderror</div>
                         </div>
                         <h3 class="profile-subheading" id="payout-details">Bank details for manual payouts</h3>
-                        <p>These details are saved securely for future manual bank transfers. LINKVIO does not process orders or payouts yet.</p>
+                        <p>Account details are encrypted at rest and used for admin-approved bank payouts when automatic transfer is unavailable.</p>
                         @if ($publisherProfile?->payout_account_number)
-                            <p>Bank account saved (ending in {{ substr($publisherProfile->payout_account_number, -4) }}). To replace it, enter all bank details below.</p>
+                            <dl class="profile-account-summary">
+                                <div><dt>Account holder</dt><dd>{{ $publisherProfile->payout_account_holder_name }}</dd></div>
+                                <div><dt>Bank</dt><dd>{{ $publisherProfile->payout_bank_name }}</dd></div>
+                                <div><dt>Account number</dt><dd>Ending in {{ substr($publisherProfile->payout_account_number, -4) }}</dd></div>
+                                <div><dt>IFSC</dt><dd>{{ $publisherProfile->payout_ifsc_code }}</dd></div>
+                                <div><dt>Account type</dt><dd>{{ str($publisherProfile->payout_account_type)->headline() }}</dd></div>
+                            </dl>
+                            <p>To replace the bank account, enter the new account number and all bank details below.</p>
                         @endif
-                        <div><label class="form-label" for="payout_account_holder_name">Account holder name</label><input class="form-control" id="payout_account_holder_name" name="payout_account_holder_name" maxlength="255" value="{{ old('payout_account_holder_name') }}" autocomplete="off">@error('payout_account_holder_name')<p class="field-error">{{ $message }}</p>@enderror</div>
+                        <div><label class="form-label" for="payout_account_holder_name">Account holder name</label><input class="form-control" id="payout_account_holder_name" name="payout_account_holder_name" maxlength="255" value="{{ old('payout_account_holder_name', $publisherProfile?->payout_account_holder_name) }}" autocomplete="off">@error('payout_account_holder_name')<p class="field-error">{{ $message }}</p>@enderror</div>
                         <div class="form-row">
-                            <div><label class="form-label" for="payout_bank_name">Bank name</label><input class="form-control" id="payout_bank_name" name="payout_bank_name" maxlength="255" value="{{ old('payout_bank_name') }}" autocomplete="off">@error('payout_bank_name')<p class="field-error">{{ $message }}</p>@enderror</div>
-                            <div><label class="form-label" for="payout_account_type">Account type</label><select class="form-select" id="payout_account_type" name="payout_account_type"><option value="">Select account type</option>@foreach (['savings', 'current'] as $type)<option value="{{ $type }}" @selected(old('payout_account_type') === $type)>{{ str($type)->headline() }}</option>@endforeach</select>@error('payout_account_type')<p class="field-error">{{ $message }}</p>@enderror</div>
+                            <div><label class="form-label" for="payout_bank_name">Bank name</label><input class="form-control" id="payout_bank_name" name="payout_bank_name" maxlength="255" value="{{ old('payout_bank_name', $publisherProfile?->payout_bank_name) }}" autocomplete="off">@error('payout_bank_name')<p class="field-error">{{ $message }}</p>@enderror</div>
+                            <div><label class="form-label" for="payout_account_type">Account type</label><select class="form-select" id="payout_account_type" name="payout_account_type"><option value="">Select account type</option>@foreach (['savings', 'current'] as $type)<option value="{{ $type }}" @selected(old('payout_account_type', $publisherProfile?->payout_account_type) === $type)>{{ str($type)->headline() }}</option>@endforeach</select>@error('payout_account_type')<p class="field-error">{{ $message }}</p>@enderror</div>
                         </div>
                         <div class="form-row">
                             <div><label class="form-label" for="payout_account_number">Account number</label><input class="form-control" id="payout_account_number" name="payout_account_number" type="password" inputmode="numeric" autocomplete="new-password">@error('payout_account_number')<p class="field-error">{{ $message }}</p>@enderror</div>
                             <div><label class="form-label" for="payout_account_number_confirmation">Confirm account number</label><input class="form-control" id="payout_account_number_confirmation" name="payout_account_number_confirmation" type="password" inputmode="numeric" autocomplete="new-password">@error('payout_account_number_confirmation')<p class="field-error">{{ $message }}</p>@enderror</div>
                         </div>
-                        <div><label class="form-label" for="payout_ifsc_code">IFSC code</label><input class="form-control" id="payout_ifsc_code" name="payout_ifsc_code" maxlength="11" value="{{ old('payout_ifsc_code') }}" autocomplete="off">@error('payout_ifsc_code')<p class="field-error">{{ $message }}</p>@enderror</div>
+                        <div><label class="form-label" for="payout_ifsc_code">IFSC code</label><input class="form-control" id="payout_ifsc_code" name="payout_ifsc_code" maxlength="11" value="{{ old('payout_ifsc_code', $publisherProfile?->payout_ifsc_code) }}" autocomplete="off">@error('payout_ifsc_code')<p class="field-error">{{ $message }}</p>@enderror</div>
+                        @if ($publisherProfile?->razorpay_linked_account_id)
+                            <p>Razorpay linked account saved ({{ substr($publisherProfile->razorpay_linked_account_id, 0, 4) }}…{{ substr($publisherProfile->razorpay_linked_account_id, -4) }}).</p>
+                        @endif
+                        <div><label class="form-label" for="razorpay_linked_account_id">Razorpay Linked Account ID (optional)</label><input class="form-control" id="razorpay_linked_account_id" name="razorpay_linked_account_id" maxlength="255" value="{{ old('razorpay_linked_account_id') }}" autocomplete="off">@error('razorpay_linked_account_id')<p class="field-error">{{ $message }}</p>@enderror<small class="form-hint">Only use an account ID approved and enabled for Razorpay Route transfers.</small></div>
                     @endif
                     @if (! $user->hasVerifiedEmail())
                         <p class="mb-0">Your email address is not verified. <button class="btn btn-link p-0 align-baseline" form="send-verification" type="submit">Resend verification email</button></p>

@@ -3,11 +3,14 @@
 use App\Http\Controllers\Admin\WebsiteModerationController;
 use App\Http\Controllers\Admin\BlogPostController as AdminBlogPostController;
 use App\Http\Controllers\Admin\DashboardController as AdminDashboardController;
+use App\Http\Controllers\Admin\PaymentManagementController;
+use App\Http\Controllers\Admin\PaymentSettingsController;
 use App\Http\Controllers\Admin\AuditLogController;
 use App\Http\Controllers\Admin\ArticleController;
 use App\Http\Controllers\Admin\UserManagementController;
 use App\Http\Controllers\Admin\WriterManagementController;
 use App\Http\Controllers\Advertiser\CheckoutController;
+use App\Http\Controllers\Advertiser\WalletController;
 use App\Http\Controllers\Advertiser\WebsiteFavoriteController;
 use App\Http\Controllers\BlogController;
 use App\Http\Controllers\ContactController;
@@ -15,11 +18,13 @@ use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\HomeController;
 use App\Http\Controllers\MarketplaceController;
 use App\Http\Controllers\OrderMessageController;
+use App\Http\Controllers\OrderArticleController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\PublicPageController;
 use App\Http\Controllers\Publisher\WebsiteController;
 use App\Http\Controllers\Publisher\DashboardController as PublisherDashboardController;
 use App\Http\Controllers\Publisher\SupportController as PublisherSupportController;
+use App\Http\Controllers\Publisher\PaymentController as PublisherPaymentController;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', HomeController::class)->name('home');
@@ -62,6 +67,33 @@ Route::middleware(['auth', 'active', 'verified', 'role:advertiser'])->prefix('ad
     Route::post('/orders/{order}/razorpay/verify', [CheckoutController::class, 'verifyRazorpayPayment'])
         ->middleware('throttle:10,1')
         ->name('checkout.razorpay.verify');
+    Route::get('/orders/{order}/razorpay/checkout', [CheckoutController::class, 'razorpayCheckout'])
+        ->name('checkout.razorpay');
+    Route::get('/wallet', [WalletController::class, 'index'])->name('wallet.index');
+    Route::post('/wallet/deposits', [WalletController::class, 'deposit'])
+        ->middleware('throttle:5,1')
+        ->name('wallet.deposits.store');
+    Route::post('/wallet/deposits/{walletTransaction}/verify', [WalletController::class, 'verifyDeposit'])
+        ->middleware('throttle:10,1')
+        ->name('wallet.deposits.verify');
+    Route::post('/wallet/deposits/{walletTransaction}/cancel', [WalletController::class, 'cancelDeposit'])
+        ->name('wallet.deposits.cancel');
+    Route::get('/wallet/deposits/{walletTransaction}/checkout', [WalletController::class, 'resumeDeposit'])
+        ->name('wallet.deposits.checkout');
+});
+
+Route::middleware(['auth', 'active', 'verified', 'role:advertiser'])->prefix('advertiser')->name('advertiser.')->group(function () {
+    Route::post('/orders/{order}/article/resubmit', [OrderArticleController::class, 'resubmit'])
+        ->name('orders.article.resubmit');
+});
+
+Route::middleware(['auth', 'active', 'verified', 'role:publisher'])->prefix('publisher')->name('publisher.')->group(function () {
+    Route::patch('/orders/{order}/article/{article}/review', [OrderArticleController::class, 'review'])
+        ->name('orders.article.review');
+    Route::get('/payments', [PublisherPaymentController::class, 'index'])->name('payments.index');
+    Route::post('/payments/payouts', [PublisherPaymentController::class, 'requestPayout'])
+        ->middleware('throttle:5,1')
+        ->name('payments.payouts.store');
 });
 
 Route::post('/stripe/webhook', [CheckoutController::class, 'webhook'])->name('stripe.webhook');
@@ -75,6 +107,7 @@ Route::middleware(['auth', 'active', 'verified', 'role:publisher'])->prefix('pub
     Route::post('/support', [PublisherSupportController::class, 'store'])->middleware('throttle:5,1')->name('support.store');
     Route::get('/websites', [WebsiteController::class, 'index'])->name('websites.index');
     Route::get('/websites/create', [WebsiteController::class, 'create'])->name('websites.create');
+    Route::match(['POST', 'PUT'], '/websites/preview', [WebsiteController::class, 'preview'])->name('websites.preview');
     Route::post('/websites', [WebsiteController::class, 'store'])->name('websites.store');
     Route::get('/websites/{website}/edit', [WebsiteController::class, 'edit'])->name('websites.edit');
     Route::put('/websites/{website}', [WebsiteController::class, 'update'])->name('websites.update');
@@ -90,6 +123,8 @@ Route::middleware(['auth', 'active', 'verified', 'role:advertiser,publisher'])->
     Route::post('/orders/{order}/messages', [OrderMessageController::class, 'store'])
         ->middleware('throttle:30,1')
         ->name('orders.messages.store');
+    Route::get('/orders/{order}/article/document', [OrderArticleController::class, 'document'])->name('orders.article.document');
+    Route::get('/orders/{order}/article/image', [OrderArticleController::class, 'image'])->name('orders.article.image');
     Route::get('/orders/{order}/messages/{message}/attachment', [OrderMessageController::class, 'download'])
         ->name('orders.messages.download');
 });
@@ -115,6 +150,11 @@ Route::middleware(['auth', 'active', 'verified', 'role:admin,super_admin,seo_man
 
 Route::middleware(['auth', 'active', 'verified', 'role:admin,super_admin'])->prefix('admin')->name('admin.')->group(function () {
     Route::get('/dashboard', AdminDashboardController::class)->name('dashboard');
+    Route::get('/payments', [PaymentManagementController::class, 'index'])->name('payments.index');
+    Route::patch('/payments/payouts/{payout}', [PaymentManagementController::class, 'updatePayout'])->name('payments.payouts.update');
+    Route::patch('/payments/earnings/{earning}/complete', [PaymentManagementController::class, 'completeOrder'])->name('payments.earnings.complete');
+    Route::get('/payment-settings', [PaymentSettingsController::class, 'edit'])->name('payments.settings.edit');
+    Route::put('/payment-settings', [PaymentSettingsController::class, 'update'])->name('payments.settings.update');
     Route::get('/audit-logs', [AuditLogController::class, 'index'])->name('audit.index');
     Route::get('/users', [UserManagementController::class, 'index'])->name('users.index');
     Route::get('/users/{user}', [UserManagementController::class, 'show'])->name('users.show');
@@ -126,6 +166,11 @@ Route::middleware(['auth', 'active', 'verified', 'role:admin,super_admin'])->pre
     Route::patch('/writers/{user}/role', [WriterManagementController::class, 'updateRole'])->name('writers.role');
     Route::get('/websites', [WebsiteModerationController::class, 'index'])->name('websites.index');
     Route::patch('/websites/{website}/review', [WebsiteModerationController::class, 'update'])->name('websites.review');
+    Route::get('/websites/{website}/edit', [WebsiteController::class, 'edit'])->name('websites.edit');
+    Route::put('/websites/{website}', [WebsiteController::class, 'update'])->name('websites.update');
+    Route::match(['POST', 'PUT'], '/websites/preview', [WebsiteController::class, 'preview'])->name('websites.preview');
+    Route::post('/websites/{website}/seo/refresh', [WebsiteController::class, 'refreshSeo'])->middleware('throttle:3,1')->name('websites.seo.refresh');
+    Route::post('/websites/{website}/verify', [WebsiteController::class, 'verify'])->middleware('throttle:5,1')->name('websites.verify');
     Route::get('/blog', [AdminBlogPostController::class, 'index'])->name('blog.index');
     Route::get('/blog/create', [AdminBlogPostController::class, 'create'])->name('blog.create');
     Route::post('/blog', [AdminBlogPostController::class, 'store'])->name('blog.store');

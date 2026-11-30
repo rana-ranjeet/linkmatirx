@@ -6,6 +6,7 @@ use App\Enums\UserRole;
 use App\Models\Order;
 use App\Models\OrderMessage;
 use App\Notifications\OrderMessageNotification;
+use App\Notifications\OrderArticleStatusNotification;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -35,7 +36,7 @@ class OrderMessageController extends Controller
             'isPublisher' => $user->role === UserRole::Publisher,
             'unreadTotal' => $user->receivedOrderMessages()->whereNull('read_at')->count(),
             'notifications' => $user->notifications()
-                ->where('type', OrderMessageNotification::class)
+                ->whereIn('type', [OrderMessageNotification::class, OrderArticleStatusNotification::class])
                 ->latest()
                 ->limit(8)
                 ->get(),
@@ -156,7 +157,7 @@ class OrderMessageController extends Controller
     public function openNotification(Request $request, string $notification): RedirectResponse
     {
         $item = $request->user()->notifications()->findOrFail($notification);
-        abort_unless($item->type === OrderMessageNotification::class, 404);
+        abort_unless(in_array($item->type, [OrderMessageNotification::class, OrderArticleStatusNotification::class], true), 404);
         $order = Order::findOrFail($item->data['order_id'] ?? 0);
         $this->authorizeParticipant($request, $order);
         $item->markAsRead();

@@ -11,9 +11,14 @@
         <h1>Secure checkout</h1>
         <p>Order #{{ $order->id }} · {{ $website->domain }}</p>
         <p>{{ $order->currency }} {{ number_format($order->amount_cents / 100, 2) }}</p>
+        @if ($paymentAmountCents < $order->amount_cents)
+            <p>Wallet applied: {{ $order->currency }} {{ number_format(($order->amount_cents - $paymentAmountCents) / 100, 2) }}</p>
+        @endif
+        <p>Pay now: {{ $order->currency }} {{ number_format($paymentAmountCents / 100, 2) }}</p>
         <button type="button" id="open-checkout">Pay with Razorpay</button>
         <p id="checkout-error" role="alert" hidden></p>
         <a href="{{ route('marketplace.show', $website) }}">Return to website</a>
+        <p>You can return here from your order details if you need to retry this payment.</p>
     </main>
     <script src="https://checkout.razorpay.com/v1/checkout.js"></script>
     <script>
@@ -23,7 +28,7 @@
             errorMessage.hidden = true;
             const checkout = new Razorpay({
                 key: @json($razorpayKey),
-                amount: @json($order->amount_cents),
+                amount: @json($paymentAmountCents),
                 currency: @json($order->currency),
                 name: 'LINKVIO',
                 description: @json(str($order->service)->replace('_', ' ')->headline().' · '.$website->domain),

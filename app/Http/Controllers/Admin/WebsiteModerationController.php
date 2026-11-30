@@ -15,7 +15,7 @@ class WebsiteModerationController extends Controller
     public function index(Request $request): View
     {
         $filters = $request->validate([
-            'status' => ['nullable', 'in:pending,approved,rejected'],
+            'status' => ['nullable', 'in:draft,pending,approved,rejected'],
             'verification_status' => ['nullable', 'in:pending,verified,failed'],
             'q' => ['nullable', 'string', 'max:100'],
         ]);

@@ -98,6 +98,11 @@
         </section>
 
         <section class="publisher-shortcuts buyer-shortcuts" aria-label="Buyer account shortcuts">
+            <a class="publisher-shortcut-card" href="{{ route('advertiser.wallet.index') }}">
+                <span class="publisher-shortcut-icon" aria-hidden="true">₹</span>
+                <span><strong>Buyer wallet</strong><small>Add funds and manage your wallet transactions</small></span>
+                <span class="publisher-shortcut-arrow" aria-hidden="true">→</span>
+            </a>
             <a class="publisher-shortcut-card" href="{{ route('marketplace.index') }}">
                 <span class="publisher-shortcut-icon" aria-hidden="true">◎</span>
                 <span><strong>Browse publishers</strong><small>Find a website for your next campaign</small></span>

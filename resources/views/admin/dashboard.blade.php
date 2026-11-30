@@ -87,9 +87,13 @@
             <span class="admin-finance-icon" aria-hidden="true">$</span>
             <div>
                 <strong>Sales, commissions, and publisher payouts</strong>
-                <p>Not available yet. Order and payment processing is not active, so no financial totals are estimated or fabricated.</p>
+                @forelse ($paymentTotals as $total)
+                    <p>{{ $total->currency }} {{ number_format($total->gross_cents / 100, 2) }} received · {{ number_format($total->commission_cents / 100, 2) }} commission · {{ number_format($total->publisher_cents / 100, 2) }} publisher share</p>
+                @empty
+                    <p>No successful payments have been recorded yet.</p>
+                @endforelse
             </div>
-            <span class="admin-planned-label">Coming later</span>
+            <a class="admin-planned-label" href="{{ route('admin.payments.index') }}">Transactions: {{ $paymentCounts['successful'] }} successful, {{ $paymentCounts['pending'] }} pending, {{ $paymentCounts['failed'] }} failed · {{ $paymentCounts['payouts'] }} payouts waiting</a>
         </section>
 
         <section class="admin-modules admin-dashboard-modules">
@@ -107,7 +111,8 @@
                 <a class="admin-module-card" href="{{ route('admin.writers.index') }}"><strong>Content team</strong><span>Create SEO manager and writer accounts and manage team roles.</span><small>Super administrator <span aria-hidden="true">→</span></small></a>
                 <a class="admin-module-card" href="{{ route('admin.audit.index') }}"><strong>Security and audit</strong><span>Review account and access changes with actor, reason, and history.</span><small>Available <span aria-hidden="true">→</span></small></a>
                 <div class="admin-module-card is-planned"><strong>Orders and verification</strong><span>Order lifecycle, publication delivery checks, deadlines, and disputes.</span><small>Planned phase</small></div>
-                <div class="admin-module-card is-planned"><strong>Payments and payouts</strong><span>Gateway transactions, refunds, financial ledger, and publisher settlements.</span><small>Planned phase</small></div>
+                <a class="admin-module-card" href="{{ route('admin.payments.index') }}"><strong>Payments and payouts</strong><span>Gateway transactions, commissions, and publisher payout requests.</span><small>Available <span aria-hidden="true">→</span></small></a>
+                <a class="admin-module-card" href="{{ route('admin.payments.settings.edit') }}"><strong>Payment settings</strong><span>Configure bank details, commissions, and Razorpay Route transfers.</span><small>Available <span aria-hidden="true">→</span></small></a>
                 <div class="admin-module-card is-planned"><strong>Support and reports</strong><span>Support tickets, operational reports, and exports.</span><small>Planned phase</small></div>
             </div>
         </section>

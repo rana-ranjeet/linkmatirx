@@ -1,104 +1,195 @@
 @extends('layouts.site')
 
-@php($isEditing = $website->exists)
-@php($seoProviders = [
-    'semrush' => ['name' => 'SEMrush', 'metrics' => ['authority_score' => 'Authority Score', 'organic_traffic' => 'Organic Traffic', 'paid_traffic' => 'Paid Traffic', 'organic_keywords' => 'Organic Keywords', 'backlinks' => 'Backlinks']],
-    'ahrefs' => ['name' => 'Ahrefs', 'metrics' => ['domain_rating' => 'Domain Rating (DR)', 'url_rating' => 'URL Rating (UR)', 'referring_domains' => 'Referring Domains', 'total_backlinks' => 'Total Backlinks', 'new_backlinks' => 'New Backlinks', 'lost_backlinks' => 'Lost Backlinks']],
-    'similarweb' => ['name' => 'Similarweb', 'metrics' => ['monthly_visits' => 'Monthly Visits', 'total_website_traffic' => 'Total Website Traffic', 'bounce_rate' => 'Bounce Rate', 'pages_per_visit' => 'Pages Per Visit', 'average_visit_duration' => 'Average Visit Duration', 'traffic_sources' => 'Traffic Sources', 'country_wise_traffic' => 'Country-wise Traffic']],
-    'moz' => ['name' => 'Moz', 'metrics' => ['domain_authority' => 'Domain Authority (DA)', 'page_authority' => 'Page Authority (PA)', 'spam_score' => 'Spam Score', 'linking_root_domains' => 'Linking Root Domains']],
-    'majestic' => ['name' => 'Majestic', 'metrics' => ['trust_flow' => 'Trust Flow (TF)', 'citation_flow' => 'Citation Flow (CF)', 'topical_trust_flow' => 'Topical Trust Flow', 'external_backlinks' => 'External Backlinks', 'referring_domains' => 'Referring Domains']],
-])
-@php($seoData = $website->seo_metrics ?? [])
-@php($coreSeoMetrics = [
-    'DR' => $seoData['ahrefs']['metrics']['domain_rating'] ?? null,
-    'DA' => $seoData['moz']['metrics']['domain_authority'] ?? null,
-    'TF' => $seoData['majestic']['metrics']['trust_flow'] ?? null,
-    'CF' => $seoData['majestic']['metrics']['citation_flow'] ?? null,
-    'Authority Score' => $seoData['semrush']['metrics']['authority_score'] ?? null,
-    'Monthly Traffic' => $seoData['similarweb']['metrics']['monthly_visits'] ?? null,
-])
+@php
+    $isEditing = $website->exists;
+    $formRoutePrefix = $formRoutePrefix ?? 'publisher.websites';
+    $seoProviders = [
+        'semrush' => ['name' => 'SEMrush', 'metrics' => ['authority_score' => 'Authority Score', 'organic_traffic' => 'Organic Traffic', 'paid_traffic' => 'Paid Traffic', 'organic_keywords' => 'Organic Keywords', 'backlinks' => 'Backlinks']],
+        'ahrefs' => ['name' => 'Ahrefs', 'metrics' => ['domain_rating' => 'Domain Rating (DR)', 'url_rating' => 'URL Rating (UR)', 'referring_domains' => 'Referring Domains', 'total_backlinks' => 'Total Backlinks', 'new_backlinks' => 'New Backlinks', 'lost_backlinks' => 'Lost Backlinks']],
+        'similarweb' => ['name' => 'Similarweb', 'metrics' => ['monthly_visits' => 'Monthly Visits', 'total_website_traffic' => 'Total Website Traffic', 'bounce_rate' => 'Bounce Rate', 'pages_per_visit' => 'Pages Per Visit', 'average_visit_duration' => 'Average Visit Duration', 'traffic_sources' => 'Traffic Sources', 'country_wise_traffic' => 'Country-wise Traffic']],
+        'moz' => ['name' => 'Moz', 'metrics' => ['domain_authority' => 'Domain Authority (DA)', 'page_authority' => 'Page Authority (PA)', 'spam_score' => 'Spam Score', 'linking_root_domains' => 'Linking Root Domains']],
+        'majestic' => ['name' => 'Majestic', 'metrics' => ['trust_flow' => 'Trust Flow (TF)', 'citation_flow' => 'Citation Flow (CF)', 'topical_trust_flow' => 'Topical Trust Flow', 'external_backlinks' => 'External Backlinks', 'referring_domains' => 'Referring Domains']],
+    ];
+    $seoData = $website->seo_metrics ?? [];
+    $coreSeoMetrics = [
+        'DR' => $seoData['ahrefs']['metrics']['domain_rating'] ?? null,
+        'DA' => $seoData['moz']['metrics']['domain_authority'] ?? null,
+        'TF' => $seoData['majestic']['metrics']['trust_flow'] ?? null,
+        'CF' => $seoData['majestic']['metrics']['citation_flow'] ?? null,
+        'Authority Score' => $seoData['semrush']['metrics']['authority_score'] ?? null,
+        'Monthly Traffic' => $seoData['similarweb']['metrics']['monthly_visits'] ?? null,
+    ];
+    $languageOptions = ['en' => 'English', 'es' => 'Spanish', 'fr' => 'French', 'de' => 'German', 'it' => 'Italian', 'pt' => 'Portuguese', 'hi' => 'Hindi', 'ar' => 'Arabic', 'ja' => 'Japanese', 'zh' => 'Chinese', 'nl' => 'Dutch', 'ru' => 'Russian'];
+    $greyNicheOptions = ['casino' => 'Casino / Betting', 'cbd' => 'CBD', 'forex' => 'Forex', 'crypto' => 'Crypto', 'loan' => 'Loan', 'dating' => 'Dating / Escort'];
+    $savedGreyPricing = old('grey_niches', collect($website->grey_niche_pricing ?? [])->map(fn ($niche) => [
+        'enabled' => $niche['enabled'] ?? false,
+        'price' => isset($niche['price_cents']) ? number_format($niche['price_cents'] / 100, 2, '.', '') : '',
+    ])->all());
+    if (! is_array($savedGreyPricing)) {
+        $savedGreyPricing = [];
+    }
+    $savedGreyPricing = array_filter($savedGreyPricing, 'is_array');
+    $savedSampleUrls = old('sample_post_urls', $website->sample_post_urls ?? ['']);
+    if (! is_array($savedSampleUrls)) {
+        $savedSampleUrls = [''];
+    }
+    $savedSampleUrls = array_values(array_filter($savedSampleUrls, 'is_string'));
+    if ($savedSampleUrls === []) {
+        $savedSampleUrls = [''];
+    }
+@endphp
 
 @section('title', $isEditing ? 'Edit website' : 'Add a website')
 
 @section('content')
     <section class="page-hero">
         <div class="container">
-            <a class="back-link" href="{{ route('publisher.websites.index') }}">&larr; Your websites</a>
+            <a class="back-link" href="{{ route($formRoutePrefix.'.index') }}">&larr; Your websites</a>
             <p class="eyebrow mt-3">Publisher workspace</p>
             <h1>{{ $isEditing ? 'Edit website listing' : 'Add a website' }}</h1>
-            <p>Provide accurate listing details. Provider metrics are fetched after submission; publisher-reported traffic remains separate.</p>
+            <p>Build a complete, accurate listing for buyers. SEO analysis is optional; the metrics you enter below are saved with your listing.</p>
         </div>
     </section>
     <section class="section-space">
-        <div class="container form-page">
+        <div class="container form-page website-listing-page">
             @if ($isEditing && $website->status === 'approved')
                 <div class="alert alert-info">Submitting changes to an approved listing will return it to review before it is public again.</div>
             @endif
-            <form method="POST" action="{{ $formAction }}" class="form-panel form-stack">
+            <form method="POST" action="{{ $formAction }}" class="form-panel listing-form">
                 @csrf
                 @if ($formMethod === 'PUT') @method('PUT') @endif
-                <div>
-                    <label class="form-label" for="domain">Website domain</label>
-                    <input class="form-control" id="domain" name="domain" type="text" value="{{ old('domain', $website->domain) }}" placeholder="example.com" required autocomplete="url">
-                    <small class="form-hint">Enter the domain only, without https:// or a page path.</small>
-                    @error('domain')<p class="field-error">{{ $message }}</p>@enderror
-                </div>
-                <div>
-                    <label class="form-label" for="category_id">Niche</label>
-                    <select class="form-select" id="category_id" name="category_id">
-                        <option value="">Select a category</option>
-                        @foreach ($categories as $category)
-                            <option value="{{ $category->id }}" @selected((string) old('category_id', $website->category_id) === (string) $category->id)>{{ $category->name }}</option>
+                @if ($isEditing)<input type="hidden" name="existing_website_id" value="{{ $website->id }}">@endif
+                <section class="listing-section" aria-labelledby="listing-info-heading">
+                    <div class="listing-section-heading"><span>01</span><div><h2 id="listing-info-heading">Website Information</h2><p>Tell buyers what your publication covers.</p></div></div>
+                    <div class="listing-grid">
+                        <div class="listing-field listing-field-wide">
+                            <label class="form-label" for="domain">Website URL</label>
+                            <input class="form-control" id="domain" name="domain" type="text" value="{{ old('domain', $website->domain) }}" placeholder="https://example.com" required autocomplete="url">
+                            <small class="form-hint">A homepage URL or domain is fine; page paths are not accepted.</small>
+                            @error('domain')<p class="field-error">{{ $message }}</p>@enderror
+                        </div>
+                        <div class="listing-field">
+                            <label class="form-label" for="category_id">Website Category</label>
+                            <select class="form-select" id="category_id" name="category_id">
+                                <option value="">Select a category</option>
+                                @foreach ($categories as $category)
+                                    <option value="{{ $category->id }}" @selected((string) old('category_id', $website->category_id) === (string) $category->id)>{{ $category->name }}</option>
+                                @endforeach
+                            </select>
+                            @error('category_id')<p class="field-error">{{ $message }}</p>@enderror
+                        </div>
+                        <div class="listing-field">
+                            <label class="form-label" for="language_code">Article Language</label>
+                            <select class="form-select" id="language_code" name="language_code">
+                                <option value="">Select a language</option>
+                                @foreach ($languageOptions as $code => $language)
+                                    <option value="{{ $code }}" @selected(old('language_code', $website->language_code) === $code)>{{ $language }}</option>
+                                @endforeach
+                                @if ($website->language_code && ! array_key_exists($website->language_code, $languageOptions))
+                                    <option value="{{ $website->language_code }}" @selected(old('language_code', $website->language_code) === $website->language_code)>Other ({{ $website->language_code }})</option>
+                                @endif
+                            </select>
+                            @error('language_code')<p class="field-error">{{ $message }}</p>@enderror
+                        </div>
+                        <div class="listing-field listing-field-wide">
+                            <label class="form-label" for="description">Website notes / description</label>
+                            <textarea class="form-control" id="description" name="description" rows="3" maxlength="10000" placeholder="Describe your publication and its audience.">{{ old('description', $website->description) }}</textarea>
+                            @error('description')<p class="field-error">{{ $message }}</p>@enderror
+                        </div>
+                    </div>
+                </section>
+
+                <section class="listing-section" aria-labelledby="listing-seo-heading">
+                    <div class="listing-section-heading"><span>02</span><div><h2 id="listing-seo-heading">SEO Metrics</h2><p>Enter current metrics manually. You can refresh provider analysis separately at any time.</p></div></div>
+                    <div class="listing-grid">
+                        @foreach (['domain_authority' => ['DA', $website->domain_authority], 'domain_rating' => ['DR', $website->domain_rating], 'spam_score' => ['Spam Score (SS)', $website->spam_score], 'organic_traffic' => ['Ahrefs Traffic', $website->organic_traffic]] as $metric => [$label, $savedValue])
+                            <div class="listing-field">
+                                <label class="form-label" for="{{ $metric }}">{{ $label }}</label>
+                                <input class="form-control" id="{{ $metric }}" name="{{ $metric }}" type="number" min="0" max="{{ $metric === 'organic_traffic' ? 4294967295 : 100 }}" step="1" value="{{ old($metric, $savedValue) }}">
+                                @error($metric)<p class="field-error">{{ $message }}</p>@enderror
+                            </div>
                         @endforeach
-                    </select>
-                    @error('category_id')<p class="field-error">{{ $message }}</p>@enderror
-                </div>
-                <div>
-                    <label class="form-label" for="description">Description</label>
-                    <textarea class="form-control" id="description" name="description" rows="5" maxlength="10000" placeholder="Describe the publication and the topics it covers.">{{ old('description', $website->description) }}</textarea>
-                    @error('description')<p class="field-error">{{ $message }}</p>@enderror
-                </div>
-                <div>
-                    <label class="form-label" for="language_code">Language code</label>
-                    <input class="form-control" id="language_code" name="language_code" type="text" maxlength="10" value="{{ old('language_code', $website->language_code) }}" placeholder="en">
-                    @error('language_code')<p class="field-error">{{ $message }}</p>@enderror
-                </div>
-                <div>
-                    <h2 class="h5">Monthly traffic (optional)</h2>
-                    <p class="form-hint">These figures are entered by you and are not automatically verified by LINKVIO.</p>
-                    <div class="form-row">
-                        <div>
-                            <label class="form-label" for="monthly_visitors">Website visitors per month</label>
-                            <input class="form-control" id="monthly_visitors" name="monthly_visitors" type="number" min="0" max="4294967295" step="1" value="{{ old('monthly_visitors', $website->monthly_visitors) }}">
-                            <small class="form-hint">Your site's monthly visitors from an analytics tool.</small>
-                            @error('monthly_visitors')<p class="field-error">{{ $message }}</p>@enderror
+                        <div class="listing-field"><label class="form-label" for="monthly_visitors">Monthly visitors <span class="optional-label">optional</span></label><input class="form-control" id="monthly_visitors" name="monthly_visitors" type="number" min="0" max="4294967295" step="1" value="{{ old('monthly_visitors', $website->monthly_visitors) }}">@error('monthly_visitors')<p class="field-error">{{ $message }}</p>@enderror</div>
+                    </div>
+                </section>
+
+                <section class="listing-section" aria-labelledby="listing-requirements-heading">
+                    <div class="listing-section-heading"><span>03</span><div><h2 id="listing-requirements-heading">Publishing Requirements</h2><p>Set clear expectations for each placement.</p></div></div>
+                    <div class="listing-grid">
+                        <div class="listing-field"><label class="form-label" for="link_type">Link Type</label><select class="form-select" id="link_type" name="link_type"><option value="">Select link type</option>@foreach (['dofollow' => 'DoFollow', 'nofollow' => 'NoFollow', 'both' => 'Both'] as $value => $label)<option value="{{ $value }}" @selected(old('link_type', $website->link_type) === $value)>{{ $label }}</option>@endforeach</select>@error('link_type')<p class="field-error">{{ $message }}</p>@enderror</div>
+                        <div class="listing-field"><label class="form-label" for="max_links">Maximum Links</label><input class="form-control" id="max_links" name="max_links" type="number" min="1" max="100" step="1" value="{{ old('max_links', $website->max_links) }}">@error('max_links')<p class="field-error">{{ $message }}</p>@enderror</div>
+                        <div class="listing-field"><label class="form-label" for="min_word_count">Minimum Word Count</label><input class="form-control" id="min_word_count" name="min_word_count" type="number" min="1" max="50000" step="1" value="{{ old('min_word_count', $website->min_word_count) }}">@error('min_word_count')<p class="field-error">{{ $message }}</p>@enderror</div>
+                        <div class="listing-field"><label class="form-label" for="delivery_days">Delivery Time (days)</label><input class="form-control" id="delivery_days" name="delivery_days" type="number" min="1" max="365" step="1" value="{{ old('delivery_days', $website->delivery_days) }}">@error('delivery_days')<p class="field-error">{{ $message }}</p>@enderror</div>
+                        <div class="listing-field"><label class="form-label" for="is_sponsored">Marked as Sponsored</label><select class="form-select" id="is_sponsored" name="is_sponsored"><option value="0" @selected(!old('is_sponsored', $website->is_sponsored))>No</option><option value="1" @selected((bool) old('is_sponsored', $website->is_sponsored))>Yes</option></select>@error('is_sponsored')<p class="field-error">{{ $message }}</p>@enderror</div>
+                    </div>
+                </section>
+
+                <section class="listing-section" aria-labelledby="listing-writing-heading">
+                    <div class="listing-section-heading"><span>04</span><div><h2 id="listing-writing-heading">Content &amp; Article Writing</h2><p>Let buyers know whether you can provide the article.</p></div></div>
+                    <input type="hidden" name="writes_content" value="0" data-writing-fallback>
+                    <div class="listing-field listing-writing-choice">
+                        <span class="form-label">Do you write content / articles?</span>
+                        <label class="listing-radio"><input type="radio" name="writes_content" value="1" @checked((bool) old('writes_content', $website->writes_content))> Yes, I write content.</label>
+                        <label class="listing-radio"><input type="radio" name="writes_content" value="0" @checked(!(bool) old('writes_content', $website->writes_content))> No, client provides content.</label>
+                    </div>
+                    <div class="listing-writing-details" data-writing-details>
+                        <div class="listing-field"><label class="form-label" for="article_writing_price">Content Writing Price</label><div class="usd-field"><span>USD</span><input class="form-control" id="article_writing_price" name="article_writing_price" type="number" min="0.01" max="1000000" step="0.01" value="{{ old('article_writing_price', $website->article_writing_price_cents !== null ? number_format($website->article_writing_price_cents / 100, 2, '.', '') : '') }}" data-writing-price></div><small class="form-hint">Only charged as an add-on when writing is not included in the guest post price.</small>@error('article_writing_price')<p class="field-error">{{ $message }}</p>@enderror</div>
+                        <div class="listing-toggle-card"><div><strong>Writing Included in Guest Post Price</strong><small>Prevents an extra content-writing charge at checkout.</small></div><label class="listing-switch"><input type="hidden" name="writing_included_in_guest_post_price" value="0"><input type="checkbox" name="writing_included_in_guest_post_price" value="1" @checked((bool) old('writing_included_in_guest_post_price', $website->writing_included_in_guest_post_price))><span></span></label></div>
+                    </div>
+                    @error('writes_content')<p class="field-error">{{ $message }}</p>@enderror
+                </section>
+
+                <section class="listing-section" aria-labelledby="listing-pricing-heading">
+                    <div class="listing-section-heading"><span>05</span><div><h2 id="listing-pricing-heading">Guest Post &amp; Link Insertion Pricing</h2><p>Your standard pricing is stored in USD cents for reliable checkout totals.</p></div></div>
+                    <div class="listing-grid">
+                        <div class="listing-field">
+                            <div class="listing-toggle-card"><div><strong>Accept Guest Posts</strong><small>Show Guest Post as an available service.</small></div><label class="listing-switch"><input type="hidden" name="guest_post_enabled" value="0"><input type="checkbox" name="guest_post_enabled" value="1" @checked((bool) old('guest_post_enabled', $website->guest_post_enabled ?? $website->guest_post_price_cents !== null))><span></span></label></div>
+                            <label class="form-label mt-3" for="guest_post_price">General Guest Post Price</label><div class="usd-field"><span>USD</span><input class="form-control" id="guest_post_price" name="guest_post_price" type="number" min="0.01" max="1000000" step="0.01" value="{{ old('guest_post_price', $website->guest_post_price_cents !== null ? number_format($website->guest_post_price_cents / 100, 2, '.', '') : '') }}"></div>@error('guest_post_price')<p class="field-error">{{ $message }}</p>@enderror
                         </div>
-                        <div>
-                            <label class="form-label" for="organic_traffic">Ahrefs organic traffic per month</label>
-                            <input class="form-control" id="organic_traffic" name="organic_traffic" type="number" min="0" max="4294967295" step="1" value="{{ old('organic_traffic', $website->organic_traffic) }}">
-                            <small class="form-hint">Enter the monthly organic traffic estimate shown in Ahrefs.</small>
-                            @error('organic_traffic')<p class="field-error">{{ $message }}</p>@enderror
+                        <div class="listing-field">
+                            <div class="listing-toggle-card"><div><strong>Accept Link Insertions</strong><small>Show Link Insertion as an available service.</small></div><label class="listing-switch"><input type="hidden" name="link_insertion_enabled" value="0"><input type="checkbox" name="link_insertion_enabled" value="1" @checked((bool) old('link_insertion_enabled', $website->link_insertion_enabled ?? $website->link_insertion_price_cents !== null))><span></span></label></div>
+                            <label class="form-label mt-3" for="link_insertion_price">Link Insertion Price</label><div class="usd-field"><span>USD</span><input class="form-control" id="link_insertion_price" name="link_insertion_price" type="number" min="0.01" max="1000000" step="0.01" value="{{ old('link_insertion_price', $website->link_insertion_price_cents !== null ? number_format($website->link_insertion_price_cents / 100, 2, '.', '') : '') }}"></div>@error('link_insertion_price')<p class="field-error">{{ $message }}</p>@enderror
                         </div>
                     </div>
-                </div>
-                <div class="form-row">
-                    <div>
-                        <label class="form-label" for="guest_post_price">Guest post price (USD)</label>
-                        <input class="form-control" id="guest_post_price" name="guest_post_price" type="number" min="0.01" max="1000000" step="0.01" value="{{ old('guest_post_price', $website->guest_post_price_cents !== null ? number_format($website->guest_post_price_cents / 100, 2, '.', '') : '') }}">
-                        @error('guest_post_price')<p class="field-error">{{ $message }}</p>@enderror
+                    @if ($errors->has('guest_post_price') || $errors->has('link_insertion_price'))<p class="form-hint">Enter at least one general service price. You may leave the other service empty.</p>@endif
+                </section>
+
+                <section class="listing-section" aria-labelledby="listing-grey-heading">
+                    <div class="listing-section-heading"><span>06</span><div><h2 id="listing-grey-heading">Grey Niche Pricing</h2><p>Enable and price each category independently. Disabled categories are not orderable.</p></div></div>
+                    <div class="grey-niche-grid">
+                        @foreach ($greyNicheOptions as $niche => $label)
+                            @php($nicheValue = is_array($savedGreyPricing[$niche] ?? null) ? $savedGreyPricing[$niche] : ['enabled' => false, 'price' => ''])
+                            <article class="grey-niche-card">
+                                <div class="listing-toggle-card"><div><strong>{{ $label }}</strong><small>{{ !empty($nicheValue['enabled']) ? 'Available to customers' : 'Not available to customers' }}</small></div><label class="listing-switch"><input type="hidden" name="grey_niches[{{ $niche }}][enabled]" value="0"><input type="checkbox" name="grey_niches[{{ $niche }}][enabled]" value="1" @checked((bool) ($nicheValue['enabled'] ?? false)) data-grey-toggle><span></span></label></div>
+                                <div class="usd-field grey-niche-price" @if (empty($nicheValue['enabled'])) hidden @endif><span>USD</span><input class="form-control" name="grey_niches[{{ $niche }}][price]" type="number" min="0.01" max="1000000" step="0.01" value="{{ $nicheValue['price'] ?? '' }}" aria-label="{{ $label }} price in USD">@error("grey_niches.$niche.price")<p class="field-error">{{ $message }}</p>@enderror</div>
+                            </article>
+                        @endforeach
                     </div>
-                    <div>
-                        <label class="form-label" for="link_insertion_price">Link insertion price (USD)</label>
-                        <input class="form-control" id="link_insertion_price" name="link_insertion_price" type="number" min="0.01" max="1000000" step="0.01" value="{{ old('link_insertion_price', $website->link_insertion_price_cents !== null ? number_format($website->link_insertion_price_cents / 100, 2, '.', '') : '') }}">
-                        @error('link_insertion_price')<p class="field-error">{{ $message }}</p>@enderror
+                </section>
+
+                <section class="listing-section" aria-labelledby="listing-samples-heading">
+                    <div class="listing-section-heading"><span>07</span><div><h2 id="listing-samples-heading">Sample Post URLs</h2><p>Share up to three published examples with potential buyers.</p></div></div>
+                    <div class="sample-url-list" data-sample-url-list>
+                        @foreach ($savedSampleUrls as $index => $sampleUrl)
+                            <div class="sample-url-row"><input class="form-control" type="url" name="sample_post_urls[]" value="{{ $sampleUrl }}" placeholder="https://example.com/sample-article" maxlength="2048"><button class="btn btn-outline-secondary" type="button" data-remove-url @if ($loop->first) hidden @endif>Remove</button></div>
+                            @error("sample_post_urls.$index")<p class="field-error">{{ $message }}</p>@enderror
+                        @endforeach
                     </div>
-                </div>
-                @if ($errors->has('guest_post_price') || $errors->has('link_insertion_price'))
-                    <p class="form-hint">Enter at least one service price. You may leave the other service empty.</p>
-                @endif
-                <div class="form-actions">
-                    <a class="btn btn-outline-secondary" href="{{ route('publisher.websites.index') }}">Cancel</a>
-                    <button class="btn btn-primary" type="submit">{{ $isEditing ? 'Save and submit for review' : 'Submit website for review' }}</button>
+                    <button class="btn btn-outline-primary btn-sm mt-2" type="button" data-add-url>Add another URL</button>
+                    @error('sample_post_urls')<p class="field-error">{{ $message }}</p>@enderror
+                    @error('sample_post_urls.*')<p class="field-error">{{ $message }}</p>@enderror
+                </section>
+
+                <section class="listing-section" aria-labelledby="listing-notes-heading">
+                    <div class="listing-section-heading"><span>08</span><div><h2 id="listing-notes-heading">Notes &amp; Special Requirements</h2><p>Share editorial instructions that help buyers submit content correctly.</p></div></div>
+                    <div class="listing-field"><label class="form-label" for="special_requirements">Publishing notes</label><textarea class="form-control" id="special_requirements" name="special_requirements" rows="6" maxlength="10000" placeholder="Content guidelines, restricted topics, link placement, image and editorial requirements...">{{ old('special_requirements', $website->special_requirements) }}</textarea>@error('special_requirements')<p class="field-error">{{ $message }}</p>@enderror</div>
+                </section>
+
+                <div class="listing-action-bar">
+                    <a class="btn btn-outline-secondary" href="{{ route($formRoutePrefix.'.index') }}">Cancel</a>
+                    <button class="btn btn-outline-primary" type="submit" name="action" value="draft">{{ $isEditing ? 'Save as Draft' : 'Save as Draft' }}</button>
+                    <button class="btn btn-outline-primary" type="submit" name="action" value="submit" formaction="{{ route('publisher.websites.preview') }}" formtarget="_blank" formnovalidate>Preview Listing</button>
+                    <button class="btn btn-primary" type="submit" name="action" value="submit">{{ $isEditing ? 'Submit for Approval' : 'Submit for Approval' }}</button>
                 </div>
             </form>
             <section class="profile-section seo-analysis-panel" id="seo-analysis" aria-labelledby="seo-analysis-heading">
@@ -109,7 +200,7 @@
                         <p>Metrics are fetched from the providers below. Missing credentials or provider data are shown as N/A.</p>
                     </div>
                     @if ($isEditing)
-                        <form method="POST" action="{{ route('publisher.websites.seo.refresh', $website) }}">
+                        <form method="POST" action="{{ route($formRoutePrefix.'.seo.refresh', $website) }}">
                             @csrf
                             <button class="btn btn-outline-primary" type="submit">Refresh SEO data</button>
                         </form>
@@ -223,7 +314,7 @@
                         <li>Return here and select Verify website.</li>
                     </ol>
                     @if ($verificationStatus !== 'verified')
-                        <form method="POST" action="{{ route('publisher.websites.verify', $website) }}" data-verification-form>
+                        <form method="POST" action="{{ route($formRoutePrefix.'.verify', $website) }}" data-verification-form>
                             @csrf
                             <button class="btn btn-primary" type="submit" data-verification-submit>
                                 <span data-verification-label>Verify website</span>
@@ -242,6 +333,60 @@
 @endsection
 
 @push('scripts')
+    <script>
+        (() => {
+            const form = document.querySelector('.listing-form');
+            if (!form) return;
+
+            const writingDetails = form.querySelector('[data-writing-details]');
+            const writingInputs = form.querySelectorAll('input[name="writes_content"][type="radio"]');
+            const updateWriting = () => {
+                const writesContent = form.querySelector('input[name="writes_content"][type="radio"]:checked')?.value === '1';
+                writingDetails.hidden = !writesContent;
+                writingDetails.querySelectorAll('input').forEach((input) => {
+                    input.disabled = !writesContent;
+                });
+            };
+            writingInputs.forEach((input) => input.addEventListener('change', updateWriting));
+            updateWriting();
+
+            form.querySelectorAll('[data-grey-toggle]').forEach((toggle) => {
+                toggle.addEventListener('change', () => {
+                    const card = toggle.closest('.grey-niche-card');
+                    card.querySelector('.grey-niche-price').hidden = !toggle.checked;
+                    card.querySelector('.listing-toggle-card small').textContent = toggle.checked
+                        ? 'Available to customers'
+                        : 'Not available to customers';
+                });
+            });
+
+            const list = form.querySelector('[data-sample-url-list]');
+            const addUrlButton = form.querySelector('[data-add-url]');
+            const syncUrlRows = () => {
+                const rows = [...list.querySelectorAll('.sample-url-row')];
+                rows.forEach((row) => {
+                    row.querySelector('[data-remove-url]').hidden = rows.length === 1;
+                });
+                addUrlButton.disabled = rows.length >= 3;
+                if (rows.length === 0) addUrlButton.click();
+            };
+            if (list.querySelectorAll('.sample-url-row').length === 0) addUrlButton.click();
+            addUrlButton.addEventListener('click', () => {
+                if (list.querySelectorAll('.sample-url-row').length >= 3) return;
+                const row = document.createElement('div');
+                row.className = 'sample-url-row';
+                row.innerHTML = '<input class="form-control" type="url" name="sample_post_urls[]" placeholder="https://example.com/sample-article" maxlength="2048"><button class="btn btn-outline-secondary" type="button" data-remove-url>Remove</button>';
+                list.append(row);
+                syncUrlRows();
+            });
+            list.addEventListener('click', (event) => {
+                if (!event.target.matches('[data-remove-url]')) return;
+                event.target.closest('.sample-url-row').remove();
+                syncUrlRows();
+            });
+            syncUrlRows();
+        })();
+    </script>
     @if ($isEditing)
         <script>
             document.querySelectorAll('[data-copy-value]').forEach((button) => {

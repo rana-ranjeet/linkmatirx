@@ -18,8 +18,11 @@ class ProfileController extends Controller
      */
     public function edit(Request $request): View
     {
+        $user = $request->user();
+        $user->loadMissing('publisherProfile');
+
         return view('profile.edit', [
-            'user' => $request->user(),
+            'user' => $user,
         ]);
     }
 
@@ -39,32 +42,49 @@ class ProfileController extends Controller
         $user->save();
 
         if ($user->role === UserRole::Publisher) {
-            $payoutDetails = isset($validated['payout_account_number']) ? [
-                'payout_account_holder_name' => $validated['payout_account_holder_name'],
-                'payout_bank_name' => $validated['payout_bank_name'],
-                'payout_account_number' => $validated['payout_account_number'],
-                'payout_ifsc_code' => strtoupper($validated['payout_ifsc_code']),
-                'payout_account_type' => $validated['payout_account_type'],
-            ] : [];
+            $profileFields = [
+                'business_name',
+                'business_type',
+                'country_code',
+                'phone',
+                'currency',
+                'number_of_sites',
+                'do_follow_links',
+                'owns_sites',
+                'already_selling_articles',
+            ];
+            $profileDetails = array_intersect_key($validated, array_flip($profileFields));
 
-            $user->publisherProfile()->updateOrCreate(
-                ['user_id' => $user->id],
-                [
-                    'business_name' => $validated['business_name'] ?? null,
-                    'business_type' => $validated['business_type'] ?? null,
-                    'country_code' => isset($validated['country_code']) ? strtoupper($validated['country_code']) : null,
-                    'phone' => $validated['phone'] ?? null,
-                    'currency' => $validated['currency'] ?? null,
-                    'number_of_sites' => $validated['number_of_sites'] ?? null,
-                    'do_follow_links' => $validated['do_follow_links'] ?? null,
-                    'owns_sites' => $validated['owns_sites'] ?? null,
-                    'already_selling_articles' => $validated['already_selling_articles'] ?? null,
-                    ...$payoutDetails,
-                ],
-            );
+            if (array_key_exists('country_code', $profileDetails)) {
+                $profileDetails['country_code'] = strtoupper($profileDetails['country_code']);
+            }
+
+            if (isset($validated['payout_account_number'])) {
+                $profileDetails += [
+                    'payout_account_holder_name' => $validated['payout_account_holder_name'],
+                    'payout_bank_name' => $validated['payout_bank_name'],
+                    'payout_account_number' => $validated['payout_account_number'],
+                    'payout_ifsc_code' => strtoupper($validated['payout_ifsc_code']),
+                    'payout_account_type' => $validated['payout_account_type'],
+                ];
+            } else {
+                foreach (['payout_account_holder_name', 'payout_bank_name', 'payout_ifsc_code', 'payout_account_type'] as $field) {
+                    if (array_key_exists($field, $validated)) {
+                        $profileDetails[$field] = $field === 'payout_ifsc_code'
+                            ? strtoupper($validated[$field] ?? '')
+                            : $validated[$field];
+                    }
+                }
+            }
+
+            if (array_key_exists('razorpay_linked_account_id', $validated)) {
+                $profileDetails['razorpay_linked_account_id'] = $validated['razorpay_linked_account_id'] ?: null;
+            }
+
+            $user->publisherProfile()->updateOrCreate([], $profileDetails);
         }
 
-        return Redirect::route('profile.edit')->with('status', 'profile-updated');
+        return Redirect::route('profile.edit')->with('status', 'Your profile details were saved successfully.');
     }
 
     public function switchRole(Request $request): RedirectResponse

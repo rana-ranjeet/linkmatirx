@@ -22,6 +22,7 @@ class PublisherProfile extends Model
         'payout_account_number',
         'payout_ifsc_code',
         'payout_account_type',
+        'razorpay_linked_account_id',
     ];
 
     protected function casts(): array
@@ -29,6 +30,7 @@ class PublisherProfile extends Model
         return [
             'payout_account_holder_name' => 'encrypted',
             'payout_account_number' => 'encrypted',
+            'razorpay_linked_account_id' => 'encrypted',
         ];
     }
 

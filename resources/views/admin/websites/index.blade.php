@@ -10,7 +10,7 @@
         <div class="container">
             <form method="GET" action="{{ route('admin.websites.index') }}" class="admin-filters website-admin-filters">
                 <div><label class="form-label" for="admin-q">Search domain</label><input class="form-control" id="admin-q" name="q" value="{{ $filters['q'] ?? '' }}"></div>
-                <div><label class="form-label" for="admin-status">Listing status</label><select class="form-select" id="admin-status" name="status"><option value="">All statuses</option>@foreach (['pending', 'approved', 'rejected'] as $status)<option value="{{ $status }}" @selected(($filters['status'] ?? '') === $status)>{{ ucfirst($status) }}</option>@endforeach</select></div>
+                <div><label class="form-label" for="admin-status">Listing status</label><select class="form-select" id="admin-status" name="status"><option value="">All statuses</option>@foreach (['draft', 'pending', 'approved', 'rejected'] as $status)<option value="{{ $status }}" @selected(($filters['status'] ?? '') === $status)>{{ ucfirst($status) }}</option>@endforeach</select></div>
                 <div><label class="form-label" for="admin-verification-status">Verification</label><select class="form-select" id="admin-verification-status" name="verification_status"><option value="">All verification</option>@foreach (['verified', 'pending', 'failed'] as $status)<option value="{{ $status }}" @selected(($filters['verification_status'] ?? '') === $status)>{{ ucfirst($status) }}</option>@endforeach</select></div>
                 <button class="btn btn-primary" type="submit">Filter</button>
                 <a class="btn btn-outline-secondary" href="{{ route('admin.websites.index') }}">Clear</a>
@@ -21,7 +21,7 @@
                         <article class="admin-website-card">
                             <div class="admin-website-head">
                                 <div><span class="status-badge status-{{ $website->status }}">Listing: {{ ucfirst($website->status) }}</span> <span class="status-badge status-{{ $website->verification_status }}">Verification: {{ ucfirst($website->verification_status) }}</span><h2>{{ $website->domain }}</h2><p>Publisher: {{ $website->publisher->name }} · {{ $website->category?->name ?? 'No niche selected' }}</p></div>
-                                <a class="text-link" href="https://{{ $website->domain }}" target="_blank" rel="noopener noreferrer">Visit website <span aria-hidden="true">↗</span></a>
+                                <div class="d-flex flex-wrap gap-2"><a class="btn btn-sm btn-outline-primary" href="{{ route('admin.websites.edit', $website) }}">Manage listing</a><a class="text-link" href="https://{{ $website->domain }}" target="_blank" rel="noopener noreferrer">Visit website <span aria-hidden="true">↗</span></a></div>
                             </div>
                             <p class="admin-website-description">{{ $website->description ?: 'No description submitted.' }}</p>
                             <div class="admin-detail-row">

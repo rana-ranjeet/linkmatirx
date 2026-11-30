@@ -37,6 +37,30 @@
                         </div>
                         <small class="marketplace-price-help">Choose a currency when setting a maximum.</small>
                     </fieldset>
+                    <div>
+                        <label class="form-label" for="filter-language">Language</label>
+                        <select class="form-select" id="filter-language" name="language">
+                            <option value="">All languages</option>
+                            @foreach (['en' => 'English', 'es' => 'Spanish', 'fr' => 'French', 'de' => 'German', 'hi' => 'Hindi', 'pt' => 'Portuguese', 'ar' => 'Arabic'] as $code => $label)
+                                <option value="{{ $code }}" @selected(($filters['language'] ?? '') === $code)>{{ $label }}</option>
+                            @endforeach
+                        </select>
+                    </div>
+                    <div>
+                        <label class="form-label" for="filter-traffic">Minimum organic traffic</label>
+                        <input class="form-control" id="filter-traffic" name="min_traffic" type="number" min="0" value="{{ $filters['min_traffic'] ?? '' }}" placeholder="Any traffic">
+                    </div>
+                    <div>
+                        <label class="form-label" for="filter-sort">Sort by</label>
+                        <select class="form-select" id="filter-sort" name="sort">
+                            <option value="newest" @selected(($filters['sort'] ?? 'newest') === 'newest')>Newest</option>
+                            <option value="price_low" @selected(($filters['sort'] ?? '') === 'price_low')>Price: low to high</option>
+                            <option value="price_high" @selected(($filters['sort'] ?? '') === 'price_high')>Price: high to low</option>
+                            <option value="dr_high" @selected(($filters['sort'] ?? '') === 'dr_high')>Domain Rating: high to low</option>
+                            <option value="da_high" @selected(($filters['sort'] ?? '') === 'da_high')>Domain Authority: high to low</option>
+                            <option value="traffic_high" @selected(($filters['sort'] ?? '') === 'traffic_high')>Traffic: high to low</option>
+                        </select>
+                    </div>
                     @if (in_array($filters['service'] ?? null, ['guest_post', 'link_insertion'], true))
                         <input type="hidden" name="service" value="{{ $filters['service'] }}">
                     @endif

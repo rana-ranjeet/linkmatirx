@@ -42,8 +42,8 @@ return [
     ],
 
     'razorpay' => [
-        'key' => env('RAZORPAY_KEY'),
-        'secret' => env('RAZORPAY_SECRET'),
+        'key' => env('RAZORPAY_KEY_ID', env('RAZORPAY_KEY')),
+        'secret' => env('RAZORPAY_KEY_SECRET', env('RAZORPAY_SECRET')),
         'webhook_secret' => env('RAZORPAY_WEBHOOK_SECRET'),
         'base_url' => env('RAZORPAY_API_URL', 'https://api.razorpay.com/v1'),
     ],

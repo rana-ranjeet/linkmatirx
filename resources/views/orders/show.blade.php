@@ -65,6 +65,13 @@
                         @endif
                     </dl>
                 </article>
+                @if (! $isPublisher && $order->status === 'pending' && $order->paymentTransaction?->gateway === 'razorpay' && $order->paymentTransaction->status === 'pending' && $order->razorpay_order_id)
+                    <article class="order-detail-card">
+                        <p class="eyebrow">Payment</p>
+                        <p>Your payment is awaiting confirmation.</p>
+                        <a class="btn btn-primary" href="{{ route('advertiser.checkout.razorpay', $order) }}">Continue Razorpay checkout</a>
+                    </article>
+                @endif
                 <article class="order-detail-card order-contact-card">
                     <p class="eyebrow">{{ $isPublisher ? 'Buyer' : 'Publisher' }}</p>
                     <div class="chat-contact">
@@ -79,10 +86,130 @@
                 </article>
             </aside>
         </div>
+
+        @if ($order->article && (! $isPublisher || $order->status === 'paid'))
+            <section class="order-article-panel" aria-labelledby="order-article-heading">
+                <div class="order-article-heading">
+                    <div>
+                        <p class="eyebrow">Guest post</p>
+                        <h2 id="order-article-heading">Article submission</h2>
+                    </div>
+                    <span class="order-status-pill">{{ str($order->article->status)->replace('_', ' ')->headline() }}</span>
+                </div>
+                @if ($order->article_option === 'writing_required')
+                    <p>The buyer selected the publisher article-writing service. Coordinate the writing brief and delivery in this order conversation.</p>
+                @else
+                    <h3>{{ $order->article->article_title }}</h3>
+                    @if ($order->article->article_content)
+                        <div class="order-article-content">{!! $order->article->article_content !!}</div>
+                    @endif
+                    @if ($order->article->article_file_path)
+                        <p>
+                            <a href="{{ route('orders.article.document', $order) }}{{ $order->article->article_file_mime === 'application/pdf' ? '?inline=1' : '' }}" target="_blank" rel="noopener noreferrer">Preview submitted article</a>
+                            · <a href="{{ route('orders.article.document', $order) }}">Download {{ $order->article->article_file_name }}</a>
+                        </p>
+                    @endif
+                    @if ($order->article->featured_image_path)
+                        <figure class="order-article-image">
+                            <img src="{{ route('orders.article.image', $order) }}" alt="Submitted article featured image">
+                            <figcaption>Featured image</figcaption>
+                        </figure>
+                    @endif
+                    <dl class="order-article-details">
+                        @if ($order->article->target_url)<div><dt>Target URL</dt><dd><a href="{{ $order->article->target_url }}" rel="nofollow noopener noreferrer">{{ $order->article->target_url }}</a></dd></div>@endif
+                        @if ($order->article->anchor_text)<div><dt>Anchor text</dt><dd>{{ $order->article->anchor_text }}</dd></div>@endif
+                        @if ($order->article->special_instructions)<div><dt>Special instructions</dt><dd>{{ $order->article->special_instructions }}</dd></div>@endif
+                    </dl>
+                @endif
+
+                @if ($order->article->publisher_feedback)
+                    <div class="alert alert-warning"><strong>Publisher feedback:</strong> {{ $order->article->publisher_feedback }}</div>
+                @endif
+
+                @if (! $isPublisher && $order->article->status === 'revision_requested')
+                    <form method="POST" action="{{ route('advertiser.orders.article.resubmit', $order) }}" enctype="multipart/form-data" class="order-article-revision form-stack">
+                        @csrf
+                        <h3>Revise and resubmit</h3>
+                        <label for="revision-title">Article Title</label>
+                        <input id="revision-title" class="form-control" type="text" name="article_title" value="{{ old('article_title', $order->article->article_title) }}" maxlength="255" required>
+                        <label for="revision-editor">Article Content</label>
+                        <div class="article-editor-toolbar" role="toolbar" aria-label="Article formatting">
+                            <button type="button" class="btn btn-sm btn-outline-secondary" data-editor-command="bold"><strong>B</strong></button>
+                            <button type="button" class="btn btn-sm btn-outline-secondary" data-editor-command="italic"><em>I</em></button>
+                            <button type="button" class="btn btn-sm btn-outline-secondary" data-editor-command="insertUnorderedList">Bulleted list</button>
+                            <button type="button" class="btn btn-sm btn-outline-secondary" data-editor-command="insertOrderedList">Numbered list</button>
+                        </div>
+                        <div id="revision-editor" class="form-control article-content-editor" contenteditable="true" role="textbox" aria-multiline="true" data-article-editor>{!! old('article_content', $order->article->article_content) !!}</div>
+                        <textarea name="article_content" hidden data-article-content></textarea>
+                        <label for="revision-document">Upload a replacement article (DOC, DOCX, PDF)</label>
+                        <input id="revision-document" class="form-control" type="file" name="article_document" accept=".doc,.docx,.pdf">
+                        <label for="revision-image">Featured Image</label>
+                        <input id="revision-image" class="form-control" type="file" name="featured_image" accept=".jpg,.jpeg,.png,.webp">
+                        <label for="revision-target-url">Target URL</label>
+                        <input id="revision-target-url" class="form-control" type="url" name="target_url" value="{{ old('target_url', $order->article->target_url) }}" maxlength="2048">
+                        <label for="revision-anchor-text">Anchor Text</label>
+                        <input id="revision-anchor-text" class="form-control" type="text" name="anchor_text" value="{{ old('anchor_text', $order->article->anchor_text) }}" maxlength="255">
+                        <label for="revision-instructions">Special Instructions</label>
+                        <textarea id="revision-instructions" class="form-control" name="special_instructions" rows="3" maxlength="5000">{{ old('special_instructions', $order->article->special_instructions) }}</textarea>
+                        <button class="btn btn-primary" type="submit">Resubmit article</button>
+                    </form>
+                @endif
+
+                @if ($isPublisher && $order->status === 'paid')
+                    <div class="order-article-actions">
+                        @if ($order->article->status === 'pending_article')
+                            <form method="POST" action="{{ route('publisher.orders.article.review', [$order, $order->article]) }}">
+                                @csrf @method('PATCH')
+                                <input type="hidden" name="action" value="under_review">
+                                <button class="btn btn-outline-primary" type="submit">Start review</button>
+                            </form>
+                        @elseif ($order->article->status === 'under_review')
+                            <form method="POST" action="{{ route('publisher.orders.article.review', [$order, $order->article]) }}" class="order-article-revision">
+                                @csrf @method('PATCH')
+                                <input type="hidden" name="action" value="revision_requested">
+                                <label for="revision-reason">Request revision / reject with reason</label>
+                                <textarea id="revision-reason" class="form-control" name="reason" rows="3" maxlength="2000" required></textarea>
+                                <button class="btn btn-outline-danger mt-2" type="submit">Request revision</button>
+                            </form>
+                            <form method="POST" action="{{ route('publisher.orders.article.review', [$order, $order->article]) }}">
+                                @csrf @method('PATCH')
+                                <input type="hidden" name="action" value="approved">
+                                <button class="btn btn-primary" type="submit">Approve article</button>
+                            </form>
+                        @elseif ($order->article->status === 'approved')
+                            <form method="POST" action="{{ route('publisher.orders.article.review', [$order, $order->article]) }}">
+                                @csrf @method('PATCH')
+                                <input type="hidden" name="action" value="publishing">
+                                <button class="btn btn-primary" type="submit">Mark as publishing</button>
+                            </form>
+                        @elseif ($order->article->status === 'publishing')
+                            <form method="POST" action="{{ route('publisher.orders.article.review', [$order, $order->article]) }}">
+                                @csrf @method('PATCH')
+                                <input type="hidden" name="action" value="published">
+                                <button class="btn btn-primary" type="submit">Mark as published</button>
+                            </form>
+                        @endif
+                    </div>
+                @endif
+            </section>
+        @endif
     </section>
 
     <script>
         (() => {
+            document.querySelectorAll('[data-article-editor]').forEach((editor) => {
+                const form = editor.closest('form');
+                const content = form.querySelector('[data-article-content]');
+                form.querySelectorAll('[data-editor-command]').forEach((button) => {
+                    button.addEventListener('click', () => {
+                        editor.focus();
+                        document.execCommand(button.dataset.editorCommand, false);
+                    });
+                });
+                form.addEventListener('submit', () => {
+                    content.value = editor.innerHTML;
+                });
+            });
             const container = document.querySelector('[data-chat-messages]');
             const loading = document.querySelector('[data-chat-loading]');
             const olderButton = document.querySelector('[data-load-older]');

@@ -23,6 +23,7 @@ class MarketplaceController extends Controller
             'max_price' => ['nullable', 'integer', 'between:0,100000000'],
             'currency' => ['nullable', 'required_with:max_price', 'string', 'size:3', 'alpha'],
             'service' => ['nullable', Rule::in(['guest_post', 'link_insertion'])],
+            'sort' => ['nullable', Rule::in(['newest', 'price_low', 'price_high', 'dr_high', 'da_high', 'traffic_high'])],
         ]);
 
         $websites = Website::approved()
@@ -51,9 +52,18 @@ class MarketplaceController extends Controller
                     ->whereNotNull($column)
                     ->where($column, '<=', $filters['max_price'] * 100);
             })
-            ->when(($filters['service'] ?? null) === 'guest_post', fn ($query) => $query->whereNotNull('guest_post_price_cents'))
-            ->when(($filters['service'] ?? null) === 'link_insertion', fn ($query) => $query->whereNotNull('link_insertion_price_cents'))
-            ->latest()
+            ->when(($filters['service'] ?? null) === 'guest_post', fn ($query) => $query->where('guest_post_enabled', true)->whereNotNull('guest_post_price_cents'))
+            ->when(($filters['service'] ?? null) === 'link_insertion', fn ($query) => $query->where('link_insertion_enabled', true)->whereNotNull('link_insertion_price_cents'))
+            ->when(($filters['sort'] ?? 'newest') === 'price_low', fn ($query) => $query->orderBy(
+                ($filters['service'] ?? null) === 'link_insertion' ? 'link_insertion_price_cents' : 'guest_post_price_cents'
+            ))
+            ->when(($filters['sort'] ?? null) === 'price_high', fn ($query) => $query->orderByDesc(
+                ($filters['service'] ?? null) === 'link_insertion' ? 'link_insertion_price_cents' : 'guest_post_price_cents'
+            ))
+            ->when(($filters['sort'] ?? null) === 'dr_high', fn ($query) => $query->orderByDesc('domain_rating'))
+            ->when(($filters['sort'] ?? null) === 'da_high', fn ($query) => $query->orderByDesc('domain_authority'))
+            ->when(($filters['sort'] ?? null) === 'traffic_high', fn ($query) => $query->orderByDesc('organic_traffic'))
+            ->when(($filters['sort'] ?? 'newest') === 'newest', fn ($query) => $query->latest())
             ->paginate(12)
             ->withQueryString();
 

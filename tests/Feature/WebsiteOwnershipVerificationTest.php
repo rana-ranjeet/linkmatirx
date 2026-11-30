@@ -25,7 +25,8 @@ class WebsiteOwnershipVerificationTest extends TestCase
             'domain' => 'one.example',
             'verification_token' => str_repeat('a', 64),
             'guest_post_price' => '100',
-        ])->assertRedirectContains('#verification-heading');
+            'sample_post_urls' => ['https://one.example/sample'],
+        ])->assertRedirectContains('/publisher/websites/');
 
         $first = Website::query()->where('domain', 'one.example')->firstOrFail();
         $second = Website::create([

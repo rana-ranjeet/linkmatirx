@@ -5,6 +5,7 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 
 class Order extends Model
 {
@@ -13,6 +14,7 @@ class Order extends Model
         'publisher_id',
         'website_id',
         'service',
+        'article_option',
         'amount_cents',
         'currency',
         'status',
@@ -22,6 +24,8 @@ class Order extends Model
         'razorpay_payment_id',
         'brief',
         'destination_url',
+        'anchor_text',
+        'project_name',
         'paid_at',
     ];
 
@@ -50,5 +54,20 @@ class Order extends Model
     public function messages(): HasMany
     {
         return $this->hasMany(OrderMessage::class);
+    }
+
+    public function article(): HasOne
+    {
+        return $this->hasOne(OrderArticle::class);
+    }
+
+    public function paymentTransaction(): HasOne
+    {
+        return $this->hasOne(PaymentTransaction::class);
+    }
+
+    public function walletTransactions(): HasMany
+    {
+        return $this->hasMany(WalletTransaction::class);
     }
 }

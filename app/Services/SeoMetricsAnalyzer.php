@@ -53,10 +53,21 @@ class SeoMetricsAnalyzer
             'seo_analysis_status' => $summaryStatus,
             'seo_analyzed_at' => $analyzedAt,
         ];
-        $this->addAvailableMetric($attributes, 'domain_rating', $providers['ahrefs']['metrics']['domain_rating']);
-        $this->addAvailableMetric($attributes, 'domain_authority', $providers['moz']['metrics']['domain_authority']);
-        $this->addAvailableMetric($attributes, 'monthly_visitors', $providers['similarweb']['metrics']['monthly_visits']);
-        $this->addAvailableMetric($attributes, 'organic_traffic', $providers['semrush']['metrics']['organic_traffic']);
+        if ($website->domain_rating === null) {
+            $this->addAvailableMetric($attributes, 'domain_rating', $providers['ahrefs']['metrics']['domain_rating']);
+        }
+        if ($website->domain_authority === null) {
+            $this->addAvailableMetric($attributes, 'domain_authority', $providers['moz']['metrics']['domain_authority']);
+        }
+        if ($website->spam_score === null) {
+            $this->addAvailableMetric($attributes, 'spam_score', $providers['moz']['metrics']['spam_score']);
+        }
+        if ($website->monthly_visitors === null) {
+            $this->addAvailableMetric($attributes, 'monthly_visitors', $providers['similarweb']['metrics']['monthly_visits']);
+        }
+        if ($website->organic_traffic === null) {
+            $this->addAvailableMetric($attributes, 'organic_traffic', $providers['semrush']['metrics']['organic_traffic']);
+        }
         $this->addAvailableMetric($attributes, 'referring_domains', $providers['ahrefs']['metrics']['referring_domains']);
 
         $website->update($attributes);

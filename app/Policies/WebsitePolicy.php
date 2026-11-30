@@ -20,6 +20,7 @@ class WebsitePolicy
 
     public function update(User $user, Website $website): bool
     {
-        return $user->role === UserRole::Publisher && $website->publisher_id === $user->id;
+        return $user->role->isSuperAdmin()
+            || ($user->role === UserRole::Publisher && $website->publisher_id === $user->id);
     }
 }

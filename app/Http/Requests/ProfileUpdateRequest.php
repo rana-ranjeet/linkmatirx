@@ -41,6 +41,7 @@ class ProfileUpdateRequest extends FormRequest
                 'do_follow_links' => ['nullable', Rule::in(['yes', 'no', 'both'])],
                 'owns_sites' => ['nullable', Rule::in(['yes', 'no', 'both'])],
                 'already_selling_articles' => ['nullable', Rule::in(['yes', 'no'])],
+                'razorpay_linked_account_id' => ['nullable', 'string', 'max:255'],
             ];
 
             $bankDetailsSupplied = collect([
@@ -50,8 +51,9 @@ class ProfileUpdateRequest extends FormRequest
                 'payout_ifsc_code',
                 'payout_account_type',
             ])->contains(fn (string $field): bool => $this->filled($field));
+            $hasSavedBankAccount = filled($this->user()->publisherProfile?->payout_account_number);
 
-            if ($bankDetailsSupplied) {
+            if ($bankDetailsSupplied && (! $hasSavedBankAccount || $this->filled('payout_account_number'))) {
                 $rules += [
                     'payout_account_holder_name' => ['required', 'string', 'max:255'],
                     'payout_bank_name' => ['required', 'string', 'max:255'],
@@ -59,6 +61,13 @@ class ProfileUpdateRequest extends FormRequest
                     'payout_account_number_confirmation' => ['required', 'same:payout_account_number'],
                     'payout_ifsc_code' => ['required', 'string', 'regex:/^[A-Z]{4}0[A-Z0-9]{6}$/i'],
                     'payout_account_type' => ['required', Rule::in(['savings', 'current'])],
+                ];
+            } elseif ($hasSavedBankAccount) {
+                $rules += [
+                    'payout_account_holder_name' => ['nullable', 'string', 'max:255'],
+                    'payout_bank_name' => ['nullable', 'string', 'max:255'],
+                    'payout_ifsc_code' => ['nullable', 'string', 'regex:/^[A-Z]{4}0[A-Z0-9]{6}$/i'],
+                    'payout_account_type' => ['nullable', Rule::in(['savings', 'current'])],
                 ];
             }
         }

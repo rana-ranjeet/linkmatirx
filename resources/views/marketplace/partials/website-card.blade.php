@@ -12,7 +12,16 @@
         <div><span>Ahrefs traffic/mo</span><strong>{{ $website->organic_traffic !== null ? number_format($website->organic_traffic) : 'Not available' }}</strong></div>
     </div>
     <div class="website-card-bottom">
-        <span>{{ $website->guest_post_price_cents !== null ? $website->currency.' '.number_format($website->guest_post_price_cents / 100, 2).' guest post' : 'Pricing on details' }}</span>
+        <span>
+            @if ($website->guest_post_enabled && $website->guest_post_price_cents !== null)
+                {{ $website->currency.' '.number_format($website->guest_post_price_cents / 100, 2).' guest post' }}
+            @elseif ($website->link_insertion_enabled && $website->link_insertion_price_cents !== null)
+                {{ $website->currency.' '.number_format($website->link_insertion_price_cents / 100, 2).' link insertion' }}
+            @else
+                Pricing on details
+            @endif
+        </span>
+        @if ($website->delivery_days)<span>{{ $website->delivery_days }} day delivery</span>@endif
         <a href="{{ route('marketplace.show', $website) }}" aria-label="View {{ $website->domain }}">View <span aria-hidden="true">&rarr;</span></a>
     </div>
     @auth

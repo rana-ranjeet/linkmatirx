@@ -33,7 +33,8 @@ class PublisherWorkspaceTest extends TestCase
                 'already_selling_articles' => 'yes',
             ])
             ->assertRedirect(route('profile.edit'))
-            ->assertSessionHasNoErrors();
+            ->assertSessionHasNoErrors()
+            ->assertSessionHas('status', 'Your profile details were saved successfully.');
 
         $this->assertDatabaseHas('publisher_profiles', [
             'user_id' => $publisher->id,
@@ -47,11 +48,38 @@ class PublisherWorkspaceTest extends TestCase
             'owns_sites' => 'yes',
             'already_selling_articles' => 'yes',
         ]);
+
+        $this->get(route('publisher.dashboard'))
+            ->assertOk()
+            ->assertSee('Account details')
+            ->assertSee('Northstar Publishing')
+            ->assertSee('IN')
+            ->assertSee('+91 98765 43210')
+            ->assertSee('Number of sites')
+            ->assertSee('8');
+
+        $this->get(route('profile.edit'))
+            ->assertOk()
+            ->assertSee('value="Northstar Publishing"', false)
+            ->assertSee('value="+91 98765 43210"', false)
+            ->assertSee('value="8"', false);
+
+        $this->post(route('logout'))->assertRedirect('/');
+        $this->post(route('login'), [
+            'email' => $publisher->email,
+            'password' => 'password',
+        ])->assertRedirect(route('dashboard'));
+
+        $this->get(route('publisher.dashboard'))
+            ->assertOk()
+            ->assertSee('Northstar Publishing')
+            ->assertSee('+91 98765 43210');
     }
 
     public function test_publisher_can_save_bank_details_encrypted_and_only_sees_a_masked_account_number(): void
     {
         $publisher = User::factory()->create(['role' => UserRole::Publisher]);
+        $publisher->publisherProfile()->create(['business_name' => 'Northstar Publishing']);
         $accountNumber = '123456789012';
 
         $this->actingAs($publisher)
@@ -66,7 +94,8 @@ class PublisherWorkspaceTest extends TestCase
                 'payout_account_type' => 'savings',
             ])
             ->assertRedirect(route('profile.edit'))
-            ->assertSessionHasNoErrors();
+            ->assertSessionHasNoErrors()
+            ->assertSessionHas('status', 'Your profile details were saved successfully.');
 
         $profile = $publisher->publisherProfile()->firstOrFail();
         $storedAccountNumber = DB::table('publisher_profiles')
@@ -79,8 +108,45 @@ class PublisherWorkspaceTest extends TestCase
 
         $this->get(route('profile.edit'))
             ->assertOk()
-            ->assertSee('Bank account saved (ending in 9012).')
+            ->assertSee('Ending in 9012')
+            ->assertSee('value="Northstar Publishing"', false)
+            ->assertSee('value="Example Bank"', false)
+            ->assertSee('value="SBIN0001234"', false)
+            ->assertSee('value="savings"', false)
             ->assertDontSee($accountNumber);
+
+        $this->actingAs($publisher)
+            ->patch(route('profile.update'), [
+                'name' => $publisher->name,
+                'email' => $publisher->email,
+                'business_name' => 'Northstar Publishing',
+                'business_type' => 'publisher',
+                'payout_account_holder_name' => 'Northstar Publishing',
+                'payout_bank_name' => 'Example Bank',
+                'payout_ifsc_code' => 'SBIN0001234',
+                'payout_account_type' => 'savings',
+            ])
+            ->assertSessionHasNoErrors();
+
+        $this->assertSame($accountNumber, $publisher->publisherProfile()->firstOrFail()->payout_account_number);
+        $this->assertSame(1, $publisher->publisherProfile()->count());
+
+        $this->actingAs($publisher)
+            ->patch(route('profile.update'), [
+                'name' => $publisher->name,
+                'email' => $publisher->email,
+                'payout_account_holder_name' => 'Northstar Publishing Updated',
+                'payout_bank_name' => 'Updated Bank',
+                'payout_account_number' => '123456789013',
+                'payout_account_number_confirmation' => '123456789013',
+                'payout_ifsc_code' => 'HDFC0001234',
+                'payout_account_type' => 'current',
+            ])
+            ->assertSessionHasNoErrors();
+
+        $this->assertSame(1, $publisher->publisherProfile()->count());
+        $this->assertSame('Northstar Publishing Updated', $publisher->publisherProfile()->firstOrFail()->payout_account_holder_name);
+        $this->assertSame('Northstar Publishing', $publisher->publisherProfile()->firstOrFail()->business_name);
     }
 
     public function test_publisher_bank_details_must_be_complete_and_account_number_must_be_confirmed(): void

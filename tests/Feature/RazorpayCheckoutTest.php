@@ -6,6 +6,7 @@ use App\Enums\UserRole;
 use App\Models\Order;
 use App\Models\User;
 use App\Models\Website;
+use App\Services\PaymentLedgerService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Http;
 use Tests\TestCase;
@@ -37,6 +38,7 @@ class RazorpayCheckoutTest extends TestCase
             ->post(route('advertiser.checkout.store', $website, false), [
                 'service' => 'guest_post',
                 'payment_gateway' => 'razorpay',
+                'placement_rules_accepted' => '1',
             ]);
 
         $response->assertOk()
@@ -162,6 +164,7 @@ class RazorpayCheckoutTest extends TestCase
             'verified_at' => now(),
             'guest_post_price_cents' => 12500,
             'currency' => $currency,
+            'guest_post_enabled' => true,
         ]);
 
         return [$buyer, $website];
@@ -179,6 +182,9 @@ class RazorpayCheckoutTest extends TestCase
             'currency' => 'INR',
             'status' => 'pending',
         ]);
+        $payment = app(PaymentLedgerService::class)->createPending($order, 'razorpay');
+        $order->update(['razorpay_order_id' => 'order_123']);
+        $payment->update(['gateway_order_id' => 'order_123']);
 
         return [$buyer, $website->publisher, $order];
     }
