@@ -6,6 +6,7 @@ use App\Http\Controllers\Admin\DashboardController as AdminDashboardController;
 use App\Http\Controllers\Admin\PaymentManagementController;
 use App\Http\Controllers\Admin\PaymentSettingsController;
 use App\Http\Controllers\Admin\AuditLogController;
+use App\Http\Controllers\Admin\PublisherQrCodeModerationController;
 use App\Http\Controllers\Admin\ArticleController;
 use App\Http\Controllers\Admin\UserManagementController;
 use App\Http\Controllers\Admin\WriterManagementController;
@@ -23,13 +24,16 @@ use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\PublicPageController;
 use App\Http\Controllers\Publisher\WebsiteController;
 use App\Http\Controllers\Publisher\DashboardController as PublisherDashboardController;
+use App\Http\Controllers\Publisher\CustomQrCodeController;
 use App\Http\Controllers\Publisher\SupportController as PublisherSupportController;
 use App\Http\Controllers\Publisher\PaymentController as PublisherPaymentController;
+use App\Http\Controllers\PublisherQrCodeImageController;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', HomeController::class)->name('home');
 Route::get('/marketplace', [MarketplaceController::class, 'index'])->name('marketplace.index');
 Route::get('/marketplace/{website}', [MarketplaceController::class, 'show'])->name('marketplace.show');
+Route::get('/publisher-qr-codes/{publisherQrCode}/image', [PublisherQrCodeImageController::class, 'show'])->name('publisher-qr-codes.image');
 Route::get('/services', PublicPageController::class)->defaults('page', 'services')->name('services');
 Route::get('/how-it-works', PublicPageController::class)->defaults('page', 'how-it-works')->name('how-it-works');
 Route::get('/pricing', PublicPageController::class)->defaults('page', 'pricing')->name('pricing');
@@ -46,6 +50,7 @@ Route::get('/robots.txt', fn () => response(
 Route::get('/contact', [ContactController::class, 'create'])->name('contact');
 Route::post('/contact', [ContactController::class, 'store'])->middleware('throttle:5,1')->name('contact.store');
 Route::get('/privacy', PublicPageController::class)->defaults('page', 'privacy')->name('privacy');
+Route::get('/disclaimer', PublicPageController::class)->defaults('page', 'disclaimer')->name('disclaimer');
 Route::get('/terms', PublicPageController::class)->defaults('page', 'terms')->name('terms');
 Route::get('/refund-policy', PublicPageController::class)->defaults('page', 'refund-policy')->name('refund-policy');
 Route::get('/cookie-policy', PublicPageController::class)->defaults('page', 'cookie-policy')->name('cookie-policy');
@@ -88,6 +93,9 @@ Route::middleware(['auth', 'active', 'verified', 'role:advertiser'])->prefix('ad
 });
 
 Route::middleware(['auth', 'active', 'verified', 'role:publisher'])->prefix('publisher')->name('publisher.')->group(function () {
+    Route::post('/custom-qr-code', [CustomQrCodeController::class, 'store'])->name('qr-code.store');
+    Route::delete('/custom-qr-code', [CustomQrCodeController::class, 'destroy'])->name('qr-code.destroy');
+    Route::get('/custom-qr-code/image', [CustomQrCodeController::class, 'image'])->name('qr-code.image');
     Route::patch('/orders/{order}/article/{article}/review', [OrderArticleController::class, 'review'])
         ->name('orders.article.review');
     Route::get('/payments', [PublisherPaymentController::class, 'index'])->name('payments.index');
@@ -150,8 +158,15 @@ Route::middleware(['auth', 'active', 'verified', 'role:admin,super_admin,seo_man
 
 Route::middleware(['auth', 'active', 'verified', 'role:admin,super_admin'])->prefix('admin')->name('admin.')->group(function () {
     Route::get('/dashboard', AdminDashboardController::class)->name('dashboard');
+    Route::get('/publisher-qr-codes', [PublisherQrCodeModerationController::class, 'index'])->name('publisher-qr-codes.index');
+    Route::get('/publisher-qr-codes/{publisherQrCode}/image', [PublisherQrCodeModerationController::class, 'image'])->name('publisher-qr-codes.image');
+    Route::patch('/publisher-qr-codes/{publisherQrCode}', [PublisherQrCodeModerationController::class, 'update'])->name('publisher-qr-codes.update');
     Route::get('/payments', [PaymentManagementController::class, 'index'])->name('payments.index');
     Route::patch('/payments/payouts/{payout}', [PaymentManagementController::class, 'updatePayout'])->name('payments.payouts.update');
+    Route::patch('/payments/orders/{order}/approve', [PaymentManagementController::class, 'approveOrder'])->name('payments.orders.approve');
+    Route::patch('/payments/orders/{order}/retry', [PaymentManagementController::class, 'retryOrderPayout'])->name('payments.orders.retry');
+    Route::post('/payments/orders/{order}/refund', [PaymentManagementController::class, 'refundOrder'])->name('payments.orders.refund');
+    Route::patch('/payments/publishers/{profile}/verify', [PaymentManagementController::class, 'verifyPublisherPayout'])->name('payments.publishers.verify');
     Route::patch('/payments/earnings/{earning}/complete', [PaymentManagementController::class, 'completeOrder'])->name('payments.earnings.complete');
     Route::get('/payment-settings', [PaymentSettingsController::class, 'edit'])->name('payments.settings.edit');
     Route::put('/payment-settings', [PaymentSettingsController::class, 'update'])->name('payments.settings.update');

@@ -2,7 +2,7 @@
     <div class="auth-heading">
         <p class="eyebrow">Welcome back</p>
         <h1>Sign in to your account</h1>
-        <p>Pick up where you left off in your LINKVIO workspace.</p>
+        <p>Pick up where you left off in your LINKMETRICS workspace.</p>
     </div>
     @if (session('status'))
         <div class="alert alert-success">{{ session('status') }}</div>
@@ -31,6 +31,6 @@
         </div>
         <button class="btn btn-primary w-100" type="submit">Sign in</button>
     </form>
-    <p class="auth-switch">New to LINKVIO? <a href="{{ route('register', ['role' => 'advertiser']) }}">Join as an advertiser</a></p>
+    <p class="auth-switch">New to LINKMETRICS? <a href="{{ route('register', ['role' => 'advertiser']) }}">Join as an advertiser</a></p>
     <p class="auth-switch auth-switch-secondary">Publisher? <a href="{{ route('register', ['role' => 'publisher']) }}">Create a publisher account</a></p>
 </x-guest-layout>

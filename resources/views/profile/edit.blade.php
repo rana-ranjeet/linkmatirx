@@ -45,8 +45,13 @@
                             <div><label class="form-label" for="owns_sites">Do you own the sites?</label><select class="form-select" id="owns_sites" name="owns_sites"><option value="">Select</option>@foreach (['yes', 'no', 'both'] as $choice)<option value="{{ $choice }}" @selected(old('owns_sites', $publisherProfile?->owns_sites) === $choice)>{{ str($choice)->headline() }}</option>@endforeach</select>@error('owns_sites')<p class="field-error">{{ $message }}</p>@enderror</div>
                             <div><label class="form-label" for="already_selling_articles">Already selling articles?</label><select class="form-select" id="already_selling_articles" name="already_selling_articles"><option value="">Select</option>@foreach (['yes', 'no'] as $choice)<option value="{{ $choice }}" @selected(old('already_selling_articles', $publisherProfile?->already_selling_articles) === $choice)>{{ str($choice)->headline() }}</option>@endforeach</select>@error('already_selling_articles')<p class="field-error">{{ $message }}</p>@enderror</div>
                         </div>
-                        <h3 class="profile-subheading" id="payout-details">Bank details for manual payouts</h3>
-                        <p>Account details are encrypted at rest and used for admin-approved bank payouts when automatic transfer is unavailable.</p>
+                        <h3 class="profile-subheading" id="payout-details">Publisher payout account</h3>
+                        <p>Bank account details are encrypted at rest. Transfers are unavailable until an admin verifies your payout account.</p>
+                        @if ($publisherProfile?->payout_account_verified_at)
+                            <p class="text-success">Payout account verified.</p>
+                        @else
+                            <p class="text-warning">Payout account not yet verified.</p>
+                        @endif
                         @if ($publisherProfile?->payout_account_number)
                             <dl class="profile-account-summary">
                                 <div><dt>Account holder</dt><dd>{{ $publisherProfile->payout_account_holder_name }}</dd></div>
@@ -67,6 +72,7 @@
                             <div><label class="form-label" for="payout_account_number_confirmation">Confirm account number</label><input class="form-control" id="payout_account_number_confirmation" name="payout_account_number_confirmation" type="password" inputmode="numeric" autocomplete="new-password">@error('payout_account_number_confirmation')<p class="field-error">{{ $message }}</p>@enderror</div>
                         </div>
                         <div><label class="form-label" for="payout_ifsc_code">IFSC code</label><input class="form-control" id="payout_ifsc_code" name="payout_ifsc_code" maxlength="11" value="{{ old('payout_ifsc_code', $publisherProfile?->payout_ifsc_code) }}" autocomplete="off">@error('payout_ifsc_code')<p class="field-error">{{ $message }}</p>@enderror</div>
+                        <div><label class="form-label" for="payout_upi_id">UPI ID (optional)</label><input class="form-control" id="payout_upi_id" name="payout_upi_id" maxlength="255" value="{{ old('payout_upi_id', $publisherProfile?->payout_upi_id) }}" autocomplete="off">@error('payout_upi_id')<p class="field-error">{{ $message }}</p>@enderror</div>
                         @if ($publisherProfile?->razorpay_linked_account_id)
                             <p>Razorpay linked account saved ({{ substr($publisherProfile->razorpay_linked_account_id, 0, 4) }}…{{ substr($publisherProfile->razorpay_linked_account_id, -4) }}).</p>
                         @endif

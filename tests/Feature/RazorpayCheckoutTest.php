@@ -20,11 +20,13 @@ class RazorpayCheckoutTest extends TestCase
         parent::setUp();
 
         config([
+            'app.url' => 'http://localhost',
             'services.razorpay.key' => 'rzp_test_key',
             'services.razorpay.secret' => 'test-secret',
             'services.razorpay.webhook_secret' => 'webhook-secret',
             'services.razorpay.base_url' => 'https://api.razorpay.com/v1',
         ]);
+        $this->app['url']->forceRootUrl('http://localhost');
     }
 
     public function test_inr_checkout_creates_razorpay_order_and_returns_checkout_page(): void
@@ -33,6 +35,7 @@ class RazorpayCheckoutTest extends TestCase
             'api.razorpay.com/v1/orders' => Http::response(['id' => 'order_razorpay_123'], 200),
         ]);
         [$buyer, $website] = $this->makeBuyerAndWebsite('INR');
+        $this->assertTrue(Website::approved()->whereKey($website->id)->exists());
 
         $response = $this->actingAs($buyer)
             ->post(route('advertiser.checkout.store', $website, false), [
@@ -77,9 +80,13 @@ class RazorpayCheckoutTest extends TestCase
                 'razorpay_signature' => $signature,
             ])
             ->assertOk()
-            ->assertJsonPath('redirect', route('advertiser.dashboard'));
+            ->assertJsonPath('redirect', route('advertiser.checkout.success', $order));
 
         $this->assertSame('paid', $order->fresh()->status);
+        $this->assertSame('paid', $order->fresh()->payment_status);
+        $this->assertSame('pending', $order->fresh()->order_status);
+        $this->assertSame('pending', $order->fresh()->payout_status);
+        $this->assertNotNull($order->fresh()->transaction_id);
         $this->assertSame('pay_123', $order->fresh()->razorpay_payment_id);
         $this->assertNotNull($order->fresh()->paid_at);
     }

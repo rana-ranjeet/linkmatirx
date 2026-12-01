@@ -25,7 +25,7 @@ class PublicPageController extends Controller
             'how-it-works' => [
                 'eyebrow' => 'How it works',
                 'title' => 'A clear path from discovery to delivery',
-                'intro' => 'LINKVIO brings advertisers and publishers together around transparent website listings and an organized collaboration process.',
+                'intro' => 'LINKMETRICS brings advertisers and publishers together around transparent website listings and an organized collaboration process.',
                 'cards' => [
                     ['title' => '01 · Find a fit', 'body' => 'Search approved publisher websites by niche, country, language, service, metrics, and price.'],
                     ['title' => '02 · Review the listing', 'body' => 'Check the publisher description, service options, and available provider-sourced metrics.'],
@@ -37,7 +37,7 @@ class PublicPageController extends Controller
             'pricing' => [
                 'eyebrow' => 'Transparent pricing',
                 'title' => 'Compare prices set by publishers',
-                'intro' => 'Placement prices vary by website and service. Listings show the publisher’s price and currency; LINKVIO does not invent ratings, traffic, or service fees.',
+                'intro' => 'Placement prices vary by website and service. Listings show the publisher’s price and currency; LINKMETRICS does not invent ratings, traffic, or service fees.',
                 'cards' => [
                     ['title' => 'Guest post pricing', 'body' => 'See the listed guest post price on each approved website that offers the service.'],
                     ['title' => 'Link insertion pricing', 'body' => 'Compare insertion prices independently. A publisher may offer one service, both services, or neither.'],
@@ -47,9 +47,9 @@ class PublicPageController extends Controller
                 'route' => 'marketplace.index',
             ],
             'about' => [
-                'eyebrow' => 'About LINKVIO',
+                'eyebrow' => 'About LINKMETRICS',
                 'title' => 'Better publisher partnerships start with clarity',
-                'intro' => 'LINKVIO is building a marketplace where advertisers can discover publisher websites and publishers can present their services with clear, reviewable details.',
+                'intro' => 'LINKMETRICS is building a marketplace where advertisers can discover publisher websites and publishers can present their services with clear, reviewable details.',
                 'cards' => [
                     ['title' => 'Useful information', 'body' => 'Listings distinguish verified details from metrics that are unavailable or have not been supplied by a provider.'],
                     ['title' => 'Fair participation', 'body' => 'Advertisers and publishers use separate account roles and workspaces.'],
@@ -73,10 +73,18 @@ class PublicPageController extends Controller
             ],
             'privacy' => [
                 'eyebrow' => 'Privacy',
-                'title' => 'Privacy notice',
-                'intro' => 'This project is in development. Before collecting personal information from production users, the operator must publish a reviewed privacy notice explaining data use, retention, processors, user rights, and contact details.',
+                'title' => 'Privacy Policy',
+                'intro' => 'LinkMetrics is committed to protecting information you provide while using our platform. This policy explains what information we collect, how we use it, and the choices available to you.',
                 'cards' => [],
-                'cta' => 'Contact LINKVIO',
+                'cta' => 'Contact LINKMETRICS',
+                'route' => 'contact',
+            ],
+            'disclaimer' => [
+                'eyebrow' => 'Legal',
+                'title' => 'Disclaimer',
+                'intro' => 'Please read this Disclaimer carefully before using the LinkMetrics platform.',
+                'cards' => [],
+                'cta' => 'Contact us',
                 'route' => 'contact',
             ],
             'terms' => [
@@ -84,7 +92,7 @@ class PublicPageController extends Controller
                 'title' => 'Terms of service',
                 'intro' => 'This project is in development. Production use requires reviewed terms covering marketplace responsibilities, payments, publisher content, disputes, and applicable law.',
                 'cards' => [],
-                'cta' => 'Contact LINKVIO',
+                'cta' => 'Contact LINKMETRICS',
                 'route' => 'contact',
             ],
             'refund-policy' => [
@@ -92,7 +100,7 @@ class PublicPageController extends Controller
                 'title' => 'Refund policy',
                 'intro' => 'Payments are processed by Stripe. Refund eligibility and disputes are handled under the published terms and should be agreed with the publisher before fulfillment begins.',
                 'cards' => [],
-                'cta' => 'Contact LINKVIO',
+                'cta' => 'Contact LINKMETRICS',
                 'route' => 'contact',
             ],
             'cookie-policy' => [
@@ -100,7 +108,7 @@ class PublicPageController extends Controller
                 'title' => 'Cookie notice',
                 'intro' => 'This preview uses essential application cookies for secure sessions. Configure and disclose any additional analytics or advertising cookies before enabling them in production.',
                 'cards' => [],
-                'cta' => 'Contact LINKVIO',
+                'cta' => 'Contact LINKMETRICS',
                 'route' => 'contact',
             ],
         ];

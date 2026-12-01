@@ -107,7 +107,7 @@ class WalletController extends Controller
                 'currency' => 'INR',
                 'receipt' => 'lvw-'.substr(str_replace('-', '', $transaction->transaction_id), 0, 30),
                 'notes' => [
-                    'linkvio_wallet_transaction_id' => (string) $transaction->id,
+                    'linkmetrics_wallet_transaction_id' => (string) $transaction->id,
                     'buyer_id' => (string) $request->user()->id,
                 ],
             ]);

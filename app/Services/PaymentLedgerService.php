@@ -6,7 +6,9 @@ use App\Models\Order;
 use App\Models\PaymentSetting;
 use App\Models\PaymentTransaction;
 use App\Models\PublisherEarning;
+use App\Notifications\OrderPaymentNotification;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 
 class PaymentLedgerService
 {
@@ -50,7 +52,7 @@ class PaymentLedgerService
 
             if ($lockedOrder->status === 'paid') {
                 if ($paymentId !== null && $lockedOrder->razorpay_payment_id !== $paymentId && $lockedOrder->stripe_payment_intent_id !== $paymentId) {
-                    logger()->warning('A second payment was reported for an already paid LINKVIO order.', [
+                    logger()->warning('A second payment was reported for an already paid LINKMETRICS order.', [
                         'order_id' => $lockedOrder->id,
                         'payment_id' => $paymentId,
                     ]);
@@ -63,7 +65,7 @@ class PaymentLedgerService
                 $transaction = $this->createPending($lockedOrder, $gateway);
             }
             if ($transaction->gateway !== $gateway) {
-                logger()->warning('Payment gateway did not match the stored LINKVIO transaction.', [
+                logger()->warning('Payment gateway did not match the stored LINKMETRICS transaction.', [
                     'order_id' => $lockedOrder->id,
                     'transaction_gateway' => $transaction->gateway,
                     'reported_gateway' => $gateway,
@@ -72,7 +74,7 @@ class PaymentLedgerService
                 return null;
             }
             if ($transaction->status !== 'pending') {
-                logger()->warning('A payment was reported for a LINKVIO transaction that is no longer pending.', [
+                logger()->warning('A payment was reported for a LINKMETRICS transaction that is no longer pending.', [
                     'order_id' => $lockedOrder->id,
                     'transaction_status' => $transaction->status,
                 ]);
@@ -82,7 +84,7 @@ class PaymentLedgerService
             if ($gateway !== 'wallet' && $paymentId !== null && PaymentTransaction::where('gateway_payment_id', $paymentId)
                 ->whereKeyNot($transaction->id)
                 ->exists()) {
-                logger()->warning('A payment ID was already assigned to a different LINKVIO transaction.', [
+                logger()->warning('A payment ID was already assigned to a different LINKMETRICS transaction.', [
                     'order_id' => $lockedOrder->id,
                     'payment_id' => $paymentId,
                 ]);
@@ -100,8 +102,22 @@ class PaymentLedgerService
             $lockedOrder->update([
                 'status' => 'paid',
                 'paid_at' => $lockedOrder->paid_at ?? now(),
+                'payment_status' => 'paid',
+                'order_status' => 'pending',
+                'payout_status' => 'pending',
+                'transaction_id' => $lockedOrder->transaction_id ?: (string) Str::uuid(),
+                'publisher_amount_cents' => $transaction->publisher_earning_cents,
+                'platform_commission_cents' => $transaction->commission_cents,
                 ...($gateway === 'razorpay' ? ['razorpay_payment_id' => $paymentId] : []),
                 ...($gateway === 'stripe' ? ['stripe_payment_intent_id' => $paymentId] : []),
+            ]);
+            $lockedOrder->histories()->create([
+                'event' => 'payment_confirmed',
+                'details' => [
+                    'transaction_id' => $lockedOrder->transaction_id,
+                    'amount_cents' => $transaction->amount_cents,
+                    'currency' => $transaction->currency,
+                ],
             ]);
             $transaction->earning()->updateOrCreate([], [
                 'order_id' => $lockedOrder->id,
@@ -121,6 +137,16 @@ class PaymentLedgerService
             return false;
         }
 
+        $paidOrder = Order::with(['advertiser', 'publisher'])->findOrFail($order->id);
+        $paidOrder->advertiser->notify(new OrderPaymentNotification(
+            $paidOrder,
+            'Payment successful! Your payment is secured. Waiting for admin approval.',
+        ));
+        $paidOrder->publisher->notify(new OrderPaymentNotification(
+            $paidOrder,
+            'Buyer payment for order #'.$paidOrder->id.' is secured in escrow and is waiting for admin approval.',
+        ));
+
         return true;
     }
 
@@ -136,7 +162,7 @@ class PaymentLedgerService
             if ($transaction && $transaction->status === 'pending') {
                 $transaction->update(['status' => 'failed', 'failure_reason' => $reason]);
                 $transaction->earning()->update(['status' => 'void']);
-                $lockedOrder->update(['status' => 'payment_failed']);
+                $lockedOrder->update(['status' => 'payment_failed', 'payment_status' => 'failed']);
             }
             app(BuyerWalletLedgerService::class)->releaseOrderDebit($lockedOrder);
         });
@@ -151,44 +177,40 @@ class PaymentLedgerService
                 $transaction->update(['status' => 'canceled']);
                 $transaction->earning()->update(['status' => 'void']);
             }
+            if ($lockedOrder->payment_status === 'pending') {
+                $lockedOrder->update(['payment_status' => 'canceled']);
+            }
             app(BuyerWalletLedgerService::class)->releaseOrderDebit($lockedOrder);
         });
     }
 
     public function releaseEarning(Order $order): void
     {
-        $transactionId = DB::transaction(function () use ($order): ?int {
+        DB::transaction(function () use ($order): void {
             $lockedOrder = Order::query()->lockForUpdate()->findOrFail($order->id);
             if ($lockedOrder->status !== 'paid') {
                 if ($lockedOrder->status !== 'completed') {
-                    return null;
+                    return;
                 }
             }
             $article = $lockedOrder->article()->first();
             if ($article && $article->status !== 'published') {
-                return null;
+                return;
             }
             if (! $article && $lockedOrder->status !== 'completed') {
-                return null;
+                return;
             }
 
             $transaction = $lockedOrder->paymentTransaction()->lockForUpdate()->first();
             $earning = $transaction?->earning()->lockForUpdate()->first();
             if (! $transaction || ! $earning || $transaction->status !== 'successful' || $earning->status !== 'pending') {
-                return null;
+                return;
             }
 
             $earning->update([
                 'status' => 'available',
                 'available_at' => now(),
             ]);
-
-            return $transaction->id;
         });
-
-        if ($transactionId !== null) {
-            $transaction = PaymentTransaction::with(['earning', 'publisher.publisherProfile'])->findOrFail($transactionId);
-            app(RazorpayRouteTransferService::class)->transferIfEligible($transaction);
-        }
     }
 }

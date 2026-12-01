@@ -27,12 +27,24 @@ class Order extends Model
         'anchor_text',
         'project_name',
         'paid_at',
+        'payment_status',
+        'order_status',
+        'payout_status',
+        'transaction_id',
+        'publisher_amount_cents',
+        'platform_commission_cents',
+        'payout_transaction_id',
+        'payout_completed_at',
+        'refund_transaction_id',
+        'refund_request_id',
+        'refund_status',
     ];
 
     protected function casts(): array
     {
         return [
             'paid_at' => 'datetime',
+            'payout_completed_at' => 'datetime',
         ];
     }
 
@@ -69,5 +81,15 @@ class Order extends Model
     public function walletTransactions(): HasMany
     {
         return $this->hasMany(WalletTransaction::class);
+    }
+
+    public function payoutHistories(): HasMany
+    {
+        return $this->hasMany(PayoutHistory::class);
+    }
+
+    public function histories(): HasMany
+    {
+        return $this->hasMany(OrderHistory::class);
     }
 }

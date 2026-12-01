@@ -36,7 +36,7 @@
                     @if ($website->metrics_provider && $website->metrics_updated_at)
                         <p class="metric-source">Metrics from {{ $website->metrics_provider }} · updated {{ $website->metrics_updated_at->toDateString() }}</p>
                     @endif
-                    <p class="metric-source">Traffic figures are publisher-reported and have not been independently verified by LINKVIO.</p>
+                    <p class="metric-source">Traffic figures are publisher-reported and have not been independently verified by LINKMETRICS.</p>
                 </div>
                 <div class="detail-panel listing-public-details">
                     <h2>Website Details</h2>
@@ -85,6 +85,11 @@
                 @if (! $hasOrderableService)
                     <p>Pricing has not been added yet.</p>
                 @endif
+                @include('marketplace.partials.publisher-qr-code', [
+                    'qrCode' => $website->publisher->customQrCode,
+                    'publisherName' => $website->publisher->name,
+                    'panelClass' => 'detail-panel publisher-qr-code-panel',
+                ])
                 @auth
                     @if (auth()->user()->role === \App\Enums\UserRole::Advertiser)
                         @if ($hasOrderableService)

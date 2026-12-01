@@ -25,27 +25,27 @@ class DemoDataSeederTest extends TestCase
         }
 
         $this->assertDatabaseHas('users', [
-            'email' => 'demo-admin@linkvio.test',
+            'email' => 'demo-admin@linkmetrics.test',
             'role' => UserRole::SuperAdmin->value,
         ]);
         $this->assertDatabaseHas('users', [
-            'email' => 'demo-publisher@linkvio.test',
+            'email' => 'demo-publisher@linkmetrics.test',
             'role' => UserRole::Publisher->value,
         ]);
         $this->assertDatabaseHas('users', [
-            'email' => 'demo-seller@linkvio.test',
+            'email' => 'demo-seller@linkmetrics.test',
             'role' => UserRole::Advertiser->value,
         ]);
         $this->assertDatabaseHas('users', [
-            'email' => 'demo-seo-manager@linkvio.test',
+            'email' => 'demo-seo-manager@linkmetrics.test',
             'role' => UserRole::SeoManager->value,
         ]);
         $this->assertDatabaseHas('users', [
-            'email' => 'demo-content-writer@linkvio.test',
+            'email' => 'demo-content-writer@linkmetrics.test',
             'role' => UserRole::ContentWriter->value,
         ]);
 
-        $publisher = User::where('email', 'demo-publisher@linkvio.test')->firstOrFail();
+        $publisher = User::where('email', 'demo-publisher@linkmetrics.test')->firstOrFail();
         $this->assertTrue($publisher->hasVerifiedEmail());
         $this->assertTrue(Hash::check('local-demo-password-123', $publisher->password));
 

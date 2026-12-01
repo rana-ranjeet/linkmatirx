@@ -7,7 +7,7 @@
         <div class="container">
             <p class="eyebrow">{{ str($role->value)->headline() }} workspace</p>
             <h1>Your dashboard</h1>
-            <p>Welcome to LINKVIO. Your account is ready to set up.</p>
+            <p>Welcome to LINKMETRICS. Your account is ready to set up.</p>
         </div>
     </section>
     <section class="section-space">
@@ -54,7 +54,7 @@
                 <article class="dashboard-card">
                     <span class="dashboard-icon">03</span>
                     <h2>SEO blog</h2>
-                    <p>Write, optimize, and publish articles to the public LINKVIO journal.</p>
+                    <p>Write, optimize, and publish articles to the public LINKMETRICS journal.</p>
                     <a class="text-link" href="{{ route('admin.blog.index') }}">Manage blog posts <span aria-hidden="true">&rarr;</span></a>
                 </article>
             @endif

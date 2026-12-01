@@ -220,7 +220,7 @@ class CheckoutController extends Controller
             $this->announcePaidOrder($order);
 
             return redirect()->route('advertiser.dashboard')
-                ->with('status', 'Your order was paid from your wallet.');
+                ->with('status', 'Payment successful! Your payment is secured. Waiting for admin approval.');
         }
 
         if ($gateway === 'razorpay') {
@@ -280,7 +280,7 @@ class CheckoutController extends Controller
                     && strtoupper((string) $session->currency) === $order->currency) {
                     $this->markPaid($order, $session->payment_intent);
                 } elseif ($session->payment_status === 'paid') {
-                    Log::warning('Stripe paid amount or currency did not match its LINKVIO order.', [
+                    Log::warning('Stripe paid amount or currency did not match its LINKMETRICS order.', [
                         'order_id' => $order->id,
                         'stripe_session_id' => $session->id ?? null,
                     ]);
@@ -296,7 +296,7 @@ class CheckoutController extends Controller
 
         return redirect()->route('advertiser.dashboard')
             ->with('status', $order->fresh()->status === 'paid'
-                ? 'Payment confirmed. Your publisher order is ready for fulfillment.'
+                ? 'Payment successful! Your payment is secured. Waiting for admin approval.'
                 : 'Payment is being confirmed. Please refresh in a moment.');
     }
 
@@ -369,7 +369,7 @@ class CheckoutController extends Controller
                 && strtoupper((string) $session->currency) === $order->currency) {
                 $this->markPaid($order, $session->payment_intent);
             } elseif ($order && $session->payment_status === 'paid') {
-                Log::warning('Stripe paid amount or currency did not match its LINKVIO order.', [
+                Log::warning('Stripe paid amount or currency did not match its LINKMETRICS order.', [
                     'order_id' => $order->id,
                     'stripe_session_id' => $session->id ?? null,
                 ]);
@@ -383,6 +383,19 @@ class CheckoutController extends Controller
             if ($order && $order->status === 'pending') {
                 $order->update(['status' => 'canceled']);
                 app(PaymentLedgerService::class)->cancel($order);
+            }
+        }
+        if ($event->type === 'refund.updated') {
+            $refund = $event->data->object;
+            $refundRequestId = $refund->metadata->linkmetrics_refund_request_id ?? null;
+            if (($refund->status ?? null) === 'succeeded' && filled($refund->id ?? null)) {
+                app(\App\Services\EscrowRefundService::class)->confirmProviderRefund((string) $refund->id, $refundRequestId);
+            } elseif (($refund->status ?? null) === 'failed' && filled($refund->id ?? null)) {
+                app(\App\Services\EscrowRefundService::class)->failProviderRefund(
+                    (string) $refund->id,
+                    'Stripe confirmed that the refund failed.',
+                    $refundRequestId,
+                );
             }
         }
 
@@ -402,7 +415,7 @@ class CheckoutController extends Controller
         abort_unless(
             hash_equals((string) $order->razorpay_order_id, $validated['razorpay_order_id']),
             422,
-            'Payment order does not match this LINKVIO order.',
+            'Payment order does not match this LINKMETRICS order.',
         );
         abort_if(
             $order->status === 'paid' && $order->razorpay_payment_id !== $validated['razorpay_payment_id'],
@@ -436,11 +449,11 @@ class CheckoutController extends Controller
         $this->markRazorpayPaid($order, $validated['razorpay_payment_id']);
 
         if ($request->expectsJson()) {
-            return response()->json(['redirect' => route('advertiser.dashboard')]);
+            return response()->json(['redirect' => route('advertiser.checkout.success', $order)]);
         }
 
         return redirect()->route('advertiser.dashboard')
-            ->with('status', 'Payment confirmed. Your publisher order is ready for fulfillment.');
+            ->with('status', 'Payment successful! Your payment is secured. Waiting for admin approval.');
     }
 
     public function razorpayWebhook(Request $request): Response
@@ -482,7 +495,7 @@ class CheckoutController extends Controller
                         $payment['method'] ?? null,
                     );
                 } else {
-                    Log::warning('Razorpay wallet deposit did not match its LINKVIO transaction.', [
+                    Log::warning('Razorpay wallet deposit did not match its LINKMETRICS transaction.', [
                         'wallet_transaction_id' => $walletDeposit->id,
                         'razorpay_payment_id' => $payment['id'] ?? null,
                     ]);
@@ -498,7 +511,7 @@ class CheckoutController extends Controller
                 && strtoupper((string) ($payment['currency'] ?? '')) === $order->currency) {
                 $this->markRazorpayPaid($order, (string) ($payment['id'] ?? ''));
             } elseif ($order) {
-                Log::warning('Razorpay captured payment did not match its LINKVIO order.', [
+                Log::warning('Razorpay captured payment did not match its LINKMETRICS order.', [
                     'order_id' => $order->id,
                     'razorpay_payment_id' => $payment['id'] ?? null,
                 ]);
@@ -534,37 +547,77 @@ class CheckoutController extends Controller
         }
         if (($event['event'] ?? null) === 'refund.processed') {
             $refund = $event['payload']['refund']['entity'] ?? [];
-            if (blank($refund['id'] ?? null) || blank($refund['payment_id'] ?? null)) {
+            if (blank($refund['id'] ?? null)) {
                 Log::warning('Razorpay refund webhook did not include a refund or payment ID.');
 
                 return response('OK');
             }
-            $payment = PaymentTransaction::where('gateway_payment_id', $refund['payment_id'] ?? null)->first();
+            $refundRequestId = $refund['notes']['linkmetrics_refund_request_id'] ?? null;
+            $payment = filled($refund['payment_id'] ?? null)
+                ? PaymentTransaction::where('gateway_payment_id', $refund['payment_id'])->first()
+                : null;
             $order = $payment?->order;
-            if ($payment && $order && isset($refund['id'], $refund['amount'])) {
-                $credited = app(BuyerWalletLedgerService::class)->creditRefund(
-                    $order,
-                    $payment,
+            if ($refundRequestId) {
+                app(\App\Services\EscrowRefundService::class)->confirmProviderRefund(
                     (string) $refund['id'],
-                    (int) $refund['amount'],
+                    (string) $refundRequestId,
                 );
-                if (! $credited) {
-                    Log::warning('Razorpay refund did not match the remaining LINKVIO order amount.', [
-                        'order_id' => $order->id,
-                        'razorpay_refund_id' => $refund['id'],
-                    ]);
+            } elseif ($payment && $order && isset($refund['amount'])) {
+                if ($order->refund_status === 'pending' && $order->refund_transaction_id === (string) $refund['id']) {
+                    app(\App\Services\EscrowRefundService::class)->confirmProviderRefund((string) $refund['id']);
+                } else {
+                    $credited = app(BuyerWalletLedgerService::class)->creditRefund(
+                        $order,
+                        $payment,
+                        (string) $refund['id'],
+                        (int) $refund['amount'],
+                    );
+                    if (! $credited) {
+                        Log::warning('Razorpay refund did not match the remaining LINKMETRICS order amount.', [
+                            'order_id' => $order->id,
+                            'razorpay_refund_id' => $refund['id'],
+                        ]);
+                    }
                 }
             }
         }
+        if (($event['event'] ?? null) === 'refund.failed') {
+            $refund = $event['payload']['refund']['entity'] ?? [];
+            if (filled($refund['id'] ?? null)) {
+                app(\App\Services\EscrowRefundService::class)->failProviderRefund(
+                    (string) $refund['id'],
+                    (string) ($refund['failure_reason'] ?? 'Razorpay confirmed that the refund failed.'),
+                    $refund['notes']['linkmetrics_refund_request_id'] ?? null,
+                );
+            }
+        }
         if (in_array(($event['event'] ?? null), ['transfer.processed', 'transfer.failed'], true)) {
-            $transferId = (string) ($event['payload']['transfer']['entity']['id'] ?? '');
+            $transfer = $event['payload']['transfer']['entity'] ?? [];
+            $transferId = (string) ($transfer['id'] ?? '');
+            $payoutId = isset($transfer['notes']['linkmetrics_payout_id'])
+                ? (int) $transfer['notes']['linkmetrics_payout_id']
+                : null;
             if ($transferId !== '') {
-                $transfers = app(\App\Services\RazorpayRouteTransferService::class);
+                $transfers = app(\App\Services\EscrowPayoutService::class);
                 if ($event['event'] === 'transfer.processed') {
-                    $transfers->markProcessed($transferId);
+                    $transfers->markProcessed($transferId, $payoutId);
                 } else {
-                    $transfers->markFailed($transferId);
+                    $transfers->markFailed($transferId, 'Razorpay confirmed that the publisher transfer failed.', $payoutId);
                 }
+            }
+        }
+        if (($event['event'] ?? null) === 'transfer.reversed') {
+            $transfer = $event['payload']['transfer']['entity'] ?? [];
+            $transferId = (string) ($transfer['id'] ?? '');
+            $payoutId = isset($transfer['notes']['linkmetrics_payout_id'])
+                ? (int) $transfer['notes']['linkmetrics_payout_id']
+                : null;
+            if ($transferId !== '') {
+                app(\App\Services\EscrowPayoutService::class)->markReversed(
+                    $transferId,
+                    'Razorpay confirmed that the publisher transfer was reversed.',
+                    $payoutId,
+                );
             }
         }
 
@@ -576,9 +629,9 @@ class CheckoutController extends Controller
         $razorpayOrder = $this->razorpayRequest('post', '/orders', [
             'amount' => $order->paymentTransaction->gateway_amount_cents,
             'currency' => $order->currency,
-            'receipt' => 'linkvio-'.$order->id,
+            'receipt' => 'linkmetrics-'.$order->id,
             'notes' => [
-                'linkvio_order_id' => (string) $order->id,
+                'linkmetrics_order_id' => (string) $order->id,
                 'website_id' => (string) $website->id,
                 'advertiser_id' => (string) $request->user()->id,
             ],

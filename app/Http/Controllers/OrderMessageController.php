@@ -49,7 +49,11 @@ class OrderMessageController extends Controller
         $this->markMessagesRead($request, $order);
 
         return view('orders.show', [
-            'order' => $order->load(['website', 'advertiser', 'publisher']),
+            'order' => $order->load([
+                'website',
+                'advertiser',
+                'publisher.customQrCode' => fn ($query) => $query->visibleToBuyers(),
+            ]),
             'isPublisher' => $request->user()->role === UserRole::Publisher,
             'emailMessagesEnabled' => $request->user()->email_order_messages,
             'unreadTotal' => $request->user()->receivedOrderMessages()->whereNull('read_at')->count(),

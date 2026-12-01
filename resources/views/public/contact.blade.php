@@ -1,10 +1,10 @@
 @extends('layouts.site')
 
-@section('title', 'Contact LINKVIO')
+@section('title', 'Contact LINKMETRICS')
 
 @section('content')
     <section class="page-hero">
-        <div class="container"><p class="eyebrow">Get in touch</p><h1>How can we help?</h1><p>Send the LINKVIO team a message. We will keep your inquiry securely in the platform for follow-up.</p></div>
+        <div class="container"><p class="eyebrow">Get in touch</p><h1>How can we help?</h1><p>Send the LINKMETRICS team a message. We will keep your inquiry securely in the platform for follow-up.</p></div>
     </section>
     <section class="section-space">
         <div class="container form-page">

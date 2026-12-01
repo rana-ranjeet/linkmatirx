@@ -4,7 +4,7 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="csrf-token" content="{{ csrf_token() }}">
-    <title>Wallet deposit · LINKVIO</title>
+    <title>Wallet deposit · LINKMETRICS</title>
 </head>
 <body>
     <main>
@@ -29,7 +29,7 @@
                 key: @json($razorpayKey),
                 amount: @json($transaction->amount_paise),
                 currency: 'INR',
-                name: 'LINKVIO',
+                name: 'LINKMETRICS',
                 description: 'Wallet deposit',
                 order_id: @json($transaction->gateway_order_id),
                 prefill: {

@@ -38,6 +38,41 @@
             </article>
         </div>
 
+        <section class="publisher-dashboard-panel publisher-recent-panel mt-4" aria-labelledby="publisher-qr-code-title">
+            <div class="publisher-panel-heading">
+                <div>
+                    <h2 id="publisher-qr-code-title">My Custom QR Code</h2>
+                    <p>Upload a QR code for buyers. New and replaced codes are reviewed before they become visible.</p>
+                </div>
+                @if ($customQrCode)
+                    <span class="status-badge status-{{ $customQrCode->status }}">{{ str($customQrCode->status)->headline() }}{{ $customQrCode->is_active ? '' : ' · Disabled' }}</span>
+                @endif
+            </div>
+            <div class="d-flex flex-wrap align-items-start gap-4">
+                @if ($customQrCode)
+                    <img src="{{ route('publisher.qr-code.image') }}" alt="Preview of your custom QR code" width="180" height="180" style="max-width: 100%; height: auto; object-fit: contain;">
+                @else
+                    <p class="publisher-dashboard-empty">You have not uploaded a custom QR code yet.</p>
+                @endif
+                <div>
+                    <form method="POST" action="{{ route('publisher.qr-code.store') }}" enctype="multipart/form-data">
+                        @csrf
+                        <label class="form-label" for="publisher-qr-code">{{ $customQrCode ? 'Replace QR code' : 'Upload QR code' }}</label>
+                        <input class="form-control" id="publisher-qr-code" type="file" name="qr_code" accept=".png,.jpg,.jpeg,.webp" required>
+                        <small class="form-text">PNG, JPG, JPEG or WEBP · Maximum 2 MB</small>
+                        @error('qr_code')<p class="field-error">{{ $message }}</p>@enderror
+                        <button class="btn btn-primary mt-3" type="submit">{{ $customQrCode ? 'Update QR code' : 'Upload QR code' }}</button>
+                    </form>
+                    @if ($customQrCode)
+                        <form method="POST" action="{{ route('publisher.qr-code.destroy') }}" class="mt-2" onsubmit="return confirm('Remove your custom QR code?')">
+                            @csrf @method('DELETE')
+                            <button class="btn btn-outline-danger" type="submit">Remove QR code</button>
+                        </form>
+                    @endif
+                </div>
+            </div>
+        </section>
+
         <section class="publisher-dashboard-panel publisher-recent-panel" aria-labelledby="publisher-earnings-heading">
             <div class="publisher-panel-heading">
                 <div><h2 id="publisher-earnings-heading">Earnings overview</h2><p>Balances are separated by currency.</p></div>

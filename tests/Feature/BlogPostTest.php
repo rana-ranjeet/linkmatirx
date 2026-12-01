@@ -51,7 +51,7 @@ class BlogPostTest extends TestCase
 
         $this->get(route('blog.show', $post->slug))
             ->assertOk()
-            ->assertSee('<title>Publisher Strategy Guide | LINKVIO</title>', false)
+            ->assertSee('<title>Publisher Strategy Guide | LINKMETRICS</title>', false)
             ->assertSee('name="description" content="Learn a practical, sustainable approach to publisher partnerships."', false)
             ->assertSee('rel="canonical" href="'.route('blog.show', $post->slug).'"', false)
             ->assertSee('"@type":"Article"', false)

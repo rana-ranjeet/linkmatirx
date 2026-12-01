@@ -25,6 +25,11 @@
 
         <section class="publisher-dashboard-panel">
             <h2>Request a payout</h2>
+            @if ($profile?->payout_account_verified_at)
+                <p class="text-success">Your payout account has been verified by an administrator.</p>
+            @else
+                <p class="text-warning">Your payout account must be verified before an order payout can be initiated. <a href="{{ route('profile.edit') }}#payout-details">Review payout details</a>.</p>
+            @endif
             @if ($balances->filter(fn ($balance) => $balance['available_cents'] > 0)->isNotEmpty())
                 <form method="POST" action="{{ route('publisher.payments.payouts.store') }}" class="form-stack">
                     @csrf

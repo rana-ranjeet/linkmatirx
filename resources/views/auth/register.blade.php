@@ -33,7 +33,7 @@
     @endphp
 
     <div class="auth-heading register-heading">
-        <p class="eyebrow">Join LINKVIO</p>
+        <p class="eyebrow">Join LINKMETRICS</p>
         <h1>Create your account</h1>
         <p>Backlinks from around the world at your fingertips</p>
     </div>

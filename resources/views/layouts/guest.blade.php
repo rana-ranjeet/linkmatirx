@@ -5,12 +5,12 @@
         <meta name="viewport" content="width=device-width, initial-scale=1">
         <meta name="csrf-token" content="{{ csrf_token() }}">
 
-        <title>{{ $title ?? 'Account' }} | {{ config('app.name', 'LINKVIO') }}</title>
+        <title>{{ $title ?? 'Account' }} | {{ config('app.name', 'LINKMETRICS') }}</title>
         @vite(['resources/css/app.css', 'resources/js/app.js'])
     </head>
     <body class="auth-page">
         <main class="auth-shell {{ request()->routeIs('login') ? 'auth-shell-login' : '' }} {{ request()->routeIs('register') ? 'auth-shell-register' : '' }}">
-            <a class="brand brand-auth" href="{{ route('home') }}"><span class="brand-mark">L</span> LINKVIO</a>
+            <a class="brand brand-auth" href="{{ route('home') }}"><img class="brand-mark" src="{{ asset('images/linkvio-logo.jpg') }}" alt=""> LINKMETRICS</a>
             @if (request()->routeIs('login'))
                 <div class="auth-pitch">
                     <p class="eyebrow">One marketplace. Two ways to grow.</p>
@@ -27,7 +27,7 @@
             <section class="auth-card">
                 {{ $slot }}
             </section>
-            <p class="auth-back"><a href="{{ route('home') }}">Back to LINKVIO</a></p>
+            <p class="auth-back"><a href="{{ route('home') }}">Back to LINKMETRICS</a></p>
         </main>
     </body>
 </html>

@@ -42,6 +42,7 @@ class ProfileUpdateRequest extends FormRequest
                 'owns_sites' => ['nullable', Rule::in(['yes', 'no', 'both'])],
                 'already_selling_articles' => ['nullable', Rule::in(['yes', 'no'])],
                 'razorpay_linked_account_id' => ['nullable', 'string', 'max:255'],
+                'payout_upi_id' => ['nullable', 'string', 'max:255', 'regex:/^[\w.-]+@[\w.-]+$/'],
             ];
 
             $bankDetailsSupplied = collect([

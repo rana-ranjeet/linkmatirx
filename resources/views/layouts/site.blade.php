@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="csrf-token" content="{{ csrf_token() }}">
     @php
-        $defaultMetaDescription = 'Discover vetted publisher websites and build better partnerships with LINKVIO.';
+        $defaultMetaDescription = 'Discover vetted publisher websites and build better partnerships with LINKMETRICS.';
         $seoTitle = html_entity_decode(trim($__env->yieldContent('title', 'SEO publishing marketplace')), ENT_QUOTES | ENT_HTML5, 'UTF-8');
         $seoDescription = html_entity_decode(trim($__env->yieldContent('meta_description', $defaultMetaDescription)), ENT_QUOTES | ENT_HTML5, 'UTF-8');
         $ogTitle = html_entity_decode(trim($__env->yieldContent('og_title', $seoTitle)), ENT_QUOTES | ENT_HTML5, 'UTF-8');
@@ -19,7 +19,7 @@
     <meta property="og:title" content="{{ $ogTitle }}">
     <meta property="og:description" content="{{ $ogDescription }}">
     <meta property="og:url" content="{{ $canonicalUrl }}">
-    <title>{{ $seoTitle }} | {{ config('app.name', 'LINKVIO') }}</title>
+    <title>{{ $seoTitle }} | {{ config('app.name', 'LINKMETRICS') }}</title>
     @stack('head')
     @vite(['resources/css/app.css', 'resources/js/app.js'])
 </head>
@@ -39,10 +39,11 @@
         <div class="publisher-workspace">
             <aside class="publisher-sidebar" aria-label="{{ $isAdminWorkspace ? 'Admin workspace' : ($isAdvertiserWorkspace ? 'Buyer workspace' : 'Publisher workspace') }} navigation">
                 @if ($isAdminWorkspace)
-                    <a class="publisher-sidebar-brand" href="{{ route('admin.dashboard') }}"><span class="publisher-brand-mark" aria-hidden="true">∞</span><span>LINKVIO</span></a>
+                    <a class="publisher-sidebar-brand" href="{{ route('admin.dashboard') }}"><img class="publisher-brand-mark" src="{{ asset('images/linkvio-logo.jpg') }}" alt="" style="width: 36px; height: 36px; flex: 0 0 36px; object-fit: contain;"><span>LINKMETRICS</span></a>
                     <nav class="publisher-sidebar-nav">
                         <a @class(['is-current' => request()->routeIs('admin.dashboard')]) href="{{ route('admin.dashboard') }}"><span aria-hidden="true">⌂</span>Dashboard</a>
                         <a @class(['is-current' => request()->routeIs('admin.websites.*')]) href="{{ route('admin.websites.index') }}"><span aria-hidden="true">▤</span>Website reviews</a>
+                        <a @class(['is-current' => request()->routeIs('admin.publisher-qr-codes.*')]) href="{{ route('admin.publisher-qr-codes.index') }}"><span aria-hidden="true">▦</span>Publisher QR codes</a>
                         <a @class(['is-current' => request()->routeIs('admin.users.*')]) href="{{ route('admin.users.index') }}"><span aria-hidden="true">♙</span>Users and roles</a>
                         <a @class(['is-current' => request()->routeIs('admin.blog.*')]) href="{{ route('admin.blog.index') }}"><span aria-hidden="true">▧</span>Blog and CMS</a>
                         <a @class(['is-current' => request()->routeIs('admin.articles.*')]) href="{{ route('admin.articles.index') }}"><span aria-hidden="true">▤</span>Writer articles</a>
@@ -51,7 +52,7 @@
                     </nav>
                 @else
                     @if ($isAdvertiserWorkspace)
-                        <a class="publisher-sidebar-brand" href="{{ route('advertiser.dashboard') }}"><span class="publisher-brand-mark" aria-hidden="true">∞</span><span>LINKVIO</span></a>
+                        <a class="publisher-sidebar-brand" href="{{ route('advertiser.dashboard') }}"><img class="publisher-brand-mark" src="{{ asset('images/linkvio-logo.jpg') }}" alt="" style="width: 36px; height: 36px; flex: 0 0 36px; object-fit: contain;"><span>LINKMETRICS</span></a>
                         <nav class="publisher-sidebar-nav">
                             <a @class(['is-current' => request()->routeIs('advertiser.dashboard')]) href="{{ route('advertiser.dashboard') }}"><span aria-hidden="true">⌂</span>Dashboard</a>
                             <a @class(['is-current' => request()->routeIs('marketplace.*')]) href="{{ route('marketplace.index') }}"><span aria-hidden="true">◎</span>Browse publishers</a>
@@ -61,7 +62,7 @@
                             <a href="{{ route('faqs') }}"><span aria-hidden="true">?</span>Help center</a>
                         </nav>
                     @else
-                        <a class="publisher-sidebar-brand" href="{{ route('publisher.dashboard') }}"><span class="publisher-brand-mark" aria-hidden="true">∞</span><span>LINKVIO</span></a>
+                        <a class="publisher-sidebar-brand" href="{{ route('publisher.dashboard') }}"><img class="publisher-brand-mark" src="{{ asset('images/linkvio-logo.jpg') }}" alt="" style="width: 36px; height: 36px; flex: 0 0 36px; object-fit: contain;"><span>LINKMETRICS</span></a>
                         <nav class="publisher-sidebar-nav">
                             <a @class(['is-current' => request()->routeIs('publisher.dashboard')]) href="{{ route('publisher.dashboard') }}"><span aria-hidden="true">⌂</span>Dashboard</a>
                             <a @class(['is-current' => request()->routeIs('publisher.orders.*')]) href="{{ route('publisher.orders.index') }}"><span aria-hidden="true">✉</span>Orders &amp; messages</a>
@@ -106,7 +107,7 @@
     @else
         <header class="site-header">
             <div class="container site-nav">
-                <a class="brand" href="{{ route('home') }}"><span class="brand-mark">L</span> LINKVIO</a>
+                <a class="brand" href="{{ route('home') }}"><img class="brand-mark" src="{{ asset('images/linkvio-logo.jpg') }}" alt=""> LINKMETRICS</a>
                 <button class="nav-toggle" type="button" aria-label="Toggle navigation" aria-expanded="false" aria-controls="site-navigation" data-nav-toggle>
                     <span></span><span></span><span></span>
                 </button>
@@ -127,7 +128,7 @@
                             <button class="nav-dropdown-toggle" type="button" aria-expanded="false" aria-controls="resources-menu" data-dropdown-toggle>Resources <span class="nav-caret" aria-hidden="true"></span></button>
                             <div class="nav-dropdown-menu nav-dropdown-menu-right" id="resources-menu">
                                 <a @class(['is-current' => request()->routeIs('blog.*')]) href="{{ route('blog.index') }}">Blog</a>
-                                <a @class(['is-current' => request()->routeIs('about')]) href="{{ route('about') }}">About LINKVIO</a>
+                                <a @class(['is-current' => request()->routeIs('about')]) href="{{ route('about') }}">About LINKMETRICS</a>
                                 <a @class(['is-current' => request()->routeIs('faqs')]) href="{{ route('faqs') }}">Help center</a>
                                 <a @class(['is-current' => request()->routeIs('contact')]) href="{{ route('contact') }}">Contact</a>
                             </div>
@@ -166,18 +167,19 @@
 
         <footer class="site-footer">
             <div class="container footer-inner">
-                <a class="brand brand-footer" href="{{ route('home') }}"><span class="brand-mark">L</span> LINKVIO</a>
+                <a class="brand brand-footer" href="{{ route('home') }}"><img class="brand-mark" src="{{ asset('images/linkvio-logo.jpg') }}" alt=""> LINKMETRICS</a>
                 <p>Thoughtful connections between brands and publishers.</p>
                 <nav class="footer-links" aria-label="Footer navigation">
                     <a href="{{ route('about') }}">About</a>
                     <a href="{{ route('contact') }}">Contact</a>
                     <a href="{{ route('blog.index') }}">Blog</a>
                     <a href="{{ route('privacy') }}">Privacy</a>
+                    <a href="{{ route('disclaimer') }}">Disclaimer</a>
                     <a href="{{ route('terms') }}">Terms</a>
                     <a href="{{ route('refund-policy') }}">Refunds</a>
                     <a href="{{ route('cookie-policy') }}">Cookies</a>
                 </nav>
-                <span>&copy; {{ now()->year }} LINKVIO</span>
+                <span>&copy; {{ now()->year }} LINKMETRICS</span>
             </div>
         </footer>
     @endif

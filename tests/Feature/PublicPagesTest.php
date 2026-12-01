@@ -19,7 +19,8 @@ class PublicPagesTest extends TestCase
             'about' => 'Better publisher partnerships start with clarity',
             'faqs' => 'A few things to know',
             'blog.index' => 'Ideas for better publisher partnerships',
-            'privacy' => 'Privacy notice',
+            'privacy' => 'Privacy Policy',
+            'disclaimer' => 'Disclaimer',
             'terms' => 'Terms of service',
             'refund-policy' => 'Refund policy',
             'cookie-policy' => 'Cookie notice',
@@ -28,6 +29,30 @@ class PublicPagesTest extends TestCase
                 ->assertOk()
                 ->assertSee($heading);
         }
+    }
+
+    public function test_privacy_page_shows_policy_sections_and_contact_details(): void
+    {
+        $this->get(route('privacy'))
+            ->assertOk()
+            ->assertSee('Information we collect')
+            ->assertSee('Job applicants')
+            ->assertSee('Your privacy choices and rights')
+            ->assertSee('support@LinkMetrics.co')
+            ->assertSee('support@LinkMetrics.io')
+            ->assertSee('Last updated: November 30, 2026');
+    }
+
+    public function test_disclaimer_page_shows_all_disclaimer_sections(): void
+    {
+        $this->get(route('disclaimer'))
+            ->assertOk()
+            ->assertSee('Last Updated: 30 July 2025')
+            ->assertSee('SEO Metrics &amp; Publisher Listings')
+            ->assertSee('No Guarantees of SEO Results')
+            ->assertSee('Limitation of Liability')
+            ->assertSee('support@linkmetrics.io')
+            ->assertSee('0000000000');
     }
 
     public function test_contact_inquiry_is_validated_and_saved(): void

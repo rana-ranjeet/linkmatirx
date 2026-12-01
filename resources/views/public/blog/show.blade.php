@@ -37,7 +37,7 @@
     <article class="blog-article">
         <header class="page-hero">
             <div class="container blog-article-header">
-                <p class="eyebrow"><a href="{{ route('blog.index') }}">LINKVIO journal</a></p>
+                <p class="eyebrow"><a href="{{ route('blog.index') }}">LINKMETRICS journal</a></p>
                 <h1>{{ $post->title }}</h1>
                 <p class="blog-article-excerpt">{{ $post->excerpt }}</p>
                 @if ($post->category)<p class="eyebrow">{{ $post->category->name }}</p>@endif

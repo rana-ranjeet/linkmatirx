@@ -65,6 +65,19 @@
                         @endif
                     </dl>
                 </article>
+                @if ($order->paymentTransaction?->status === 'successful')
+                    <article class="order-detail-card">
+                        <p class="eyebrow">Payment &amp; payout</p>
+                        <p>{{ $order->payment_status === 'paid' ? 'Payment secured in escrow.' : str($order->payment_status)->headline() }}</p>
+                        <dl>
+                            <div><dt>Buyer paid</dt><dd>{{ $order->currency }} {{ number_format($order->amount_cents / 100, 2) }}</dd></div>
+                            <div><dt>Platform commission ({{ number_format($order->paymentTransaction->commission_percent, 2) }}%)</dt><dd>{{ $order->currency }} {{ number_format($order->platform_commission_cents / 100, 2) }}</dd></div>
+                            <div><dt>Publisher amount</dt><dd>{{ $order->currency }} {{ number_format($order->publisher_amount_cents / 100, 2) }}</dd></div>
+                            <div><dt>Payout status</dt><dd>{{ str($order->payout_status)->replace('_', ' ')->headline() }}</dd></div>
+                        </dl>
+                        <small>Transaction {{ $order->transaction_id }}</small>
+                    </article>
+                @endif
                 @if (! $isPublisher && $order->status === 'pending' && $order->paymentTransaction?->gateway === 'razorpay' && $order->paymentTransaction->status === 'pending' && $order->razorpay_order_id)
                     <article class="order-detail-card">
                         <p class="eyebrow">Payment</p>
@@ -79,6 +92,11 @@
                         <span><strong>{{ $otherParty->name }}</strong><small>Order participant</small></span>
                     </div>
                 </article>
+                @include('marketplace.partials.publisher-qr-code', [
+                    'qrCode' => $order->publisher->customQrCode,
+                    'publisherName' => $order->publisher->name,
+                    'panelClass' => 'order-detail-card publisher-qr-code-panel',
+                ])
                 <article class="order-detail-card order-email-preference">
                     <p class="eyebrow">Notifications</p>
                     <p>In-app alerts are enabled. Email notifications are {{ $emailMessagesEnabled ? 'on' : 'off' }}.</p>

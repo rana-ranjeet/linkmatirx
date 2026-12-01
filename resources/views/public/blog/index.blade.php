@@ -1,15 +1,15 @@
 @extends('layouts.site')
 
 @section('title', 'SEO and publishing guides')
-@section('meta_description', 'Practical, original guides on publisher partnerships, backlinks, guest posts, and SEO from the LINKVIO editorial team.')
+@section('meta_description', 'Practical, original guides on publisher partnerships, backlinks, guest posts, and SEO from the LINKMETRICS editorial team.')
 @section('canonical_url', route('blog.index'))
 @section('og_title', 'SEO and publishing guides')
-@section('og_description', 'Practical, original guides on publisher partnerships, backlinks, guest posts, and SEO from LINKVIO.')
+@section('og_description', 'Practical, original guides on publisher partnerships, backlinks, guest posts, and SEO from LINKMETRICS.')
 
 @section('content')
     <section class="page-hero">
         <div class="container">
-            <p class="eyebrow">LINKVIO journal</p>
+            <p class="eyebrow">LINKMETRICS journal</p>
             <h1>Ideas for better publisher partnerships</h1>
             <p>Original guides on publisher partnerships, backlinks, and sustainable SEO.</p>
         </div>

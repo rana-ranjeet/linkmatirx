@@ -8,7 +8,7 @@
             <a class="back-link" href="{{ route('admin.dashboard') }}">&larr; Admin dashboard</a>
             <p class="eyebrow mt-3">Payments</p>
             <h1>Payment settings</h1>
-            <p>Configure platform commission, settlement details, and eligible Razorpay transfers.</p>
+            <p>Configure platform commission, settlement details, and Razorpay Route transfers for admin-approved orders.</p>
         </div>
     </section>
     <section class="section-space">
@@ -39,8 +39,8 @@
                 </div>
                 @error('automatic_transfers_enabled')<p class="field-error">{{ $message }}</p>@enderror
                 <div><label class="form-label" for="commission-percent">Admin commission (%)</label><input id="commission-percent" class="form-control" name="commission_percent" type="number" min="0" max="100" step="0.01" value="{{ old('commission_percent', $settings->commission_percent) }}" required>@error('commission_percent')<p class="field-error">{{ $message }}</p>@enderror</div>
-                <div class="form-check"><input type="hidden" name="automatic_transfers_enabled" value="0"><input class="form-check-input" id="automatic-transfers" type="checkbox" name="automatic_transfers_enabled" value="1" @checked(old('automatic_transfers_enabled', $settings->automatic_transfers_enabled))><label class="form-check-label" for="automatic-transfers">Enable Razorpay Route automatic transfers for linked, eligible publisher accounts</label></div>
-                <small class="form-hint">Disabled by default. If a publisher account or transfer is not eligible, earnings remain available for admin-approved manual payouts.</small>
+                <div class="form-check"><input type="hidden" name="automatic_transfers_enabled" value="0"><input class="form-check-input" id="automatic-transfers" type="checkbox" name="automatic_transfers_enabled" value="1" @checked(old('automatic_transfers_enabled', $settings->automatic_transfers_enabled))><label class="form-check-label" for="automatic-transfers">Enable Razorpay Route transfers initiated by admin approval</label></div>
+                <small class="form-hint">Payouts remain disabled until enabled. Only Razorpay-paid orders with an admin-verified linked account can use Route transfers; other gateways need a supported payout provider.</small>
                 <button class="btn btn-primary align-self-start" type="submit">Save payment settings</button>
             </form>
         </div>

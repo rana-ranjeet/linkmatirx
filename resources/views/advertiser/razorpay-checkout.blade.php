@@ -4,7 +4,7 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="csrf-token" content="{{ csrf_token() }}">
-    <title>Secure checkout · LINKVIO</title>
+    <title>Secure checkout · LINKMETRICS</title>
 </head>
 <body>
     <main>
@@ -30,7 +30,7 @@
                 key: @json($razorpayKey),
                 amount: @json($paymentAmountCents),
                 currency: @json($order->currency),
-                name: 'LINKVIO',
+                name: 'LINKMETRICS',
                 description: @json(str($order->service)->replace('_', ' ')->headline().' · '.$website->domain),
                 order_id: @json($razorpayOrderId),
                 prefill: {

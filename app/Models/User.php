@@ -66,6 +66,11 @@ class User extends Authenticatable implements MustVerifyEmail
         return $this->hasOne(PublisherProfile::class);
     }
 
+    public function customQrCode(): HasOne
+    {
+        return $this->hasOne(PublisherQrCode::class, 'publisher_id');
+    }
+
     public function websites(): HasMany
     {
         return $this->hasMany(Website::class, 'publisher_id');

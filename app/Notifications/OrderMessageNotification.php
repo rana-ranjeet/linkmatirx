@@ -52,6 +52,6 @@ class OrderMessageNotification extends Notification
                 ? str($this->message->body)->limit(300)->toString()
                 : 'The message includes an attachment.')
             ->action('Open order conversation', route($route, $order))
-            ->line('You can turn off order-message emails in your LINKVIO profile settings.');
+            ->line('You can turn off order-message emails in your LINKMETRICS profile settings.');
     }
 }

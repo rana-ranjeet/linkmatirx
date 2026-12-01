@@ -54,6 +54,7 @@ class ProfileController extends Controller
                 'already_selling_articles',
             ];
             $profileDetails = array_intersect_key($validated, array_flip($profileFields));
+            $profile = $user->publisherProfile()->firstOrNew([]);
 
             if (array_key_exists('country_code', $profileDetails)) {
                 $profileDetails['country_code'] = strtoupper($profileDetails['country_code']);
@@ -77,11 +78,32 @@ class ProfileController extends Controller
                 }
             }
 
-            if (array_key_exists('razorpay_linked_account_id', $validated)) {
-                $profileDetails['razorpay_linked_account_id'] = $validated['razorpay_linked_account_id'] ?: null;
+            if (filled($validated['razorpay_linked_account_id'] ?? null)) {
+                $profileDetails['razorpay_linked_account_id'] = $validated['razorpay_linked_account_id'];
+            }
+            if (array_key_exists('payout_upi_id', $validated)) {
+                $profileDetails['payout_upi_id'] = $validated['payout_upi_id'] ?: null;
             }
 
-            $user->publisherProfile()->updateOrCreate([], $profileDetails);
+            $payoutFields = [
+                'payout_account_holder_name',
+                'payout_bank_name',
+                'payout_account_number',
+                'payout_ifsc_code',
+                'payout_account_type',
+                'razorpay_linked_account_id',
+                'payout_upi_id',
+            ];
+            $payoutDetailsChanged = collect($payoutFields)->contains(
+                fn (string $field): bool => array_key_exists($field, $profileDetails)
+                    && ($profile->{$field} ?? null) !== $profileDetails[$field],
+            );
+            $profile->fill($profileDetails);
+            if ($payoutDetailsChanged) {
+                $profile->payout_account_verified_at = null;
+            }
+            $profile->save();
+            $user->setRelation('publisherProfile', $profile);
         }
 
         return Redirect::route('profile.edit')->with('status', 'Your profile details were saved successfully.');

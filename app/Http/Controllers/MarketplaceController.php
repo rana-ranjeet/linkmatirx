@@ -79,7 +79,10 @@ class MarketplaceController extends Controller
     {
         abort_unless(Website::approved()->whereKey($website->getKey())->exists(), 404);
 
-        $website->load(['category', 'publisher']);
+        $website->load([
+            'category',
+            'publisher.customQrCode' => fn ($query) => $query->visibleToBuyers(),
+        ]);
 
         return view('marketplace.show', compact('website'));
     }
