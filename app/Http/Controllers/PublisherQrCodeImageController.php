@@ -15,10 +15,12 @@ class PublisherQrCodeImageController extends Controller
             $publisherQrCode->status === 'approved' && $publisherQrCode->is_active,
             404,
         );
+        $disk = Storage::disk('local');
+        abort_unless($disk->exists($publisherQrCode->image_path), 404);
 
         $filename = Str::slug($publisherQrCode->publisher->name).'-qr-code.'.pathinfo($publisherQrCode->image_path, PATHINFO_EXTENSION);
 
-        return Storage::disk('local')->response(
+        return $disk->response(
             $publisherQrCode->image_path,
             $filename,
             ['X-Content-Type-Options' => 'nosniff'],

@@ -51,10 +51,12 @@
         .home-listing-link-type > span:first-child { display: block; color: #3b4853; font-size: .8rem; white-space: nowrap; }
         .home-listing-delivery { display: inline-flex; margin-top: .35rem; border-radius: 999px; padding: .18rem .52rem; color: #147552; background: #e7f8ef; font-size: .7rem; font-weight: 700; white-space: nowrap; }
         .home-listing-actions { display: flex; flex-direction: column; align-items: center; gap: .38rem; }
-        .home-listing-button { display: inline-flex; width: 104px; min-height: 37px; align-items: center; justify-content: center; border-radius: 8px; padding: .4rem .45rem; color: #fff; background: linear-gradient(110deg, #7138E8 0%, #D33DE8 100%); font-size: .76rem; font-weight: 720; line-height: 1.15; transition: transform .16s ease, filter .16s ease; }
+        .home-listing-button { display: inline-flex; width: 104px; min-height: 37px; align-items: center; justify-content: center; border-radius: 8px; padding: .4rem .45rem; color: #fff; background: linear-gradient(110deg, rgb(113, 56, 232) 0%, #753f7c 100%); font-size: .76rem; font-weight: 720; line-height: 1.15; transition: transform .16s ease, filter .16s ease; }
         .home-listing-button:hover { color: #fff; filter: brightness(1.06); transform: translateY(-1px); }
         .hero-art-dashboard { overflow: visible; }
         .hero-dashboard-image { display: block; width: 100%; max-width: 650px; height: auto; object-fit: contain; animation: home-dashboard-float 6s ease-in-out infinite; }
+        .home-testimonial-rating { margin-bottom: .65rem; color: #e6a700; font-size: 1.15rem; letter-spacing: .12em; line-height: 1.2; }
+        .home-testimonial-rating small { margin-left: .35rem; color: #667085; font-size: .78rem; letter-spacing: 0; }
         @keyframes home-dashboard-float {
             0%, 100% { transform: translateY(0); }
             50% { transform: translateY(-9px); }
@@ -163,7 +165,7 @@
                     <p class="eyebrow">Find your industry</p>
                     <h2>Browse by Niche</h2>
                     <p>Find highly specific guest posting opportunities in your exact niche.</p>
-                    <p class="mt-2">Not every backlink has the same value. Because of this, we categorize the publishing options available to you according to the industry and/or niche you work in. This allows you to find sites that have connections with your company. If you are in the technology sector, the financial sector, the health sector, the travel sector, etc., look for guest posting opportunities within those sectors that meet your link-building objectives.</p>
+                    <p class="mt-2">Not every backlink has the same value. Because of this, we categorize the publishing options available to you according to the industry and/or niche you work in. LinkMetrics allows you to find sites that have connections with your company. If you are in the technology sector, the financial sector, the health sector, the travel sector, etc., look for guest posting opportunities within those sectors that meet your link-building objectives.</p>
                 </div>
             </div>
             <div class="steps-grid">
@@ -183,29 +185,31 @@
             <div class="section-heading section-heading-center">
                 <div>
                     <p class="eyebrow">Customer feedback</p>
-                    <h2>See What Our Real Customers Say</h2>
-                    <p>I build long-term relationships with my clients by providing them with high-quality service, and I always communicate openly and honestly.</p>
+                    <h2>Sample Customer Feedback</h2>
+                    <p>We build long-term relationships with my clients by providing them with high-quality service, and I always communicate openly and honestly.</p>
                     <p class="mt-2">We focus on making link building easy for our customers. We do this by providing relevant website opportunities, clear communication, and dependable publishing support.</p>
                 </div>
             </div>
             <div class="steps-grid">
                 <article class="step-card">
+                    <div class="home-testimonial-rating" aria-label="Sample rating: 5 out of 5 stars"><span aria-hidden="true">★★★★★</span><small>5.0 / 5 · Sample</small></div>
                     <p>"The team made our guest posting process simple. Website selection was straightforward, and communication throughout the campaign was excellent."</p>
-                    <strong>Customer Name: [Client Name]</strong>
-                    <small class="d-block mt-2 text-muted">Sample testimonial — placeholder, not a verified customer review.</small>
+                    <strong>Aarav Sharma <span class="text-muted fw-normal">· Sample buyer</span></strong>
+                    <small class="d-block mt-2 text-muted">Illustrative sample testimonial — fictional name, not a verified customer review.</small>
                 </article>
                 <article class="step-card">
+                    <div class="home-testimonial-rating" aria-label="Sample rating: 5 out of 5 stars"><span aria-hidden="true">★★★★★</span><small>5.0 / 5 · Sample</small></div>
                     <p>"We found relevant websites for our niche and received regular updates throughout the publishing process. A smooth experience overall."</p>
-                    <strong>Customer Name: [Client Name]</strong>
-                    <small class="d-block mt-2 text-muted">Sample testimonial — placeholder, not a verified customer review.</small>
+                    <strong>Priya Mehta <span class="text-muted fw-normal">· Sample buyer</span></strong>
+                    <small class="d-block mt-2 text-muted">Illustrative sample testimonial — fictional name, not a verified customer review.</small>
                 </article>
                 <article class="step-card">
+                    <div class="home-testimonial-rating" aria-label="Sample rating: 5 out of 5 stars"><span aria-hidden="true">★★★★★</span><small>5.0 / 5 · Sample</small></div>
                     <p>"Great support, transparent pricing, and an easy ordering process. Looking forward to working with the team again."</p>
-                    <strong>Customer Name: [Client Name]</strong>
-                    <small class="d-block mt-2 text-muted">Sample testimonial — placeholder, not a verified customer review.</small>
+                    <strong>Daniel Brooks <span class="text-muted fw-normal">· Sample buyer</span></strong>
+                    <small class="d-block mt-2 text-muted">Illustrative sample testimonial — fictional name, not a verified customer review.</small>
                 </article>
             </div>
-            <p class="text-center text-muted mt-3 mb-0">These are sample testimonials. Replace them with genuine customer feedback before publishing.</p>
         </div>
     </section>
 

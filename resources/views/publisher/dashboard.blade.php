@@ -50,7 +50,17 @@
             </div>
             <div class="d-flex flex-wrap align-items-start gap-4">
                 @if ($customQrCode)
-                    <img src="{{ route('publisher.qr-code.image') }}" alt="Preview of your custom QR code" width="180" height="180" style="max-width: 100%; height: auto; object-fit: contain;">
+                    <div>
+                        <img
+                            src="{{ route('publisher.qr-code.image') }}?v={{ $customQrCode->updated_at?->timestamp ?? $customQrCode->id }}"
+                            alt="Preview of your custom QR code"
+                            width="180"
+                            height="180"
+                            style="max-width: 100%; height: auto; object-fit: contain;"
+                            onerror="this.hidden=true; this.nextElementSibling.hidden=false"
+                        >
+                        <p class="publisher-dashboard-empty" hidden>QR code preview could not be loaded.</p>
+                    </div>
                 @else
                     <p class="publisher-dashboard-empty">You have not uploaded a custom QR code yet.</p>
                 @endif

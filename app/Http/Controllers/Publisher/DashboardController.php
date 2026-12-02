@@ -28,7 +28,7 @@ class DashboardController extends Controller
                 'paused' => (clone $marketplaceWebsites)->where('is_active', false)->count(),
             ],
             'profile' => $publisher->publisherProfile,
-            'customQrCode' => $publisher->customQrCode,
+            'customQrCode' => $publisher->customQrCode()->first(),
             'openSupportCount' => ContactInquiry::where('user_id', $publisher->id)->where('status', 'open')->count(),
             'orderCount' => $publisher->publishedOrders()->count(),
             'unreadOrderMessages' => $publisher->receivedOrderMessages()->whereNull('read_at')->count(),

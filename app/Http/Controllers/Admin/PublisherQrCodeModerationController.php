@@ -18,7 +18,7 @@ class PublisherQrCodeModerationController extends Controller
             'q' => ['nullable', 'string', 'max:100'],
         ]);
 
-        $qrCodes = PublisherQrCode::with('publisher')
+        $qrCodes = PublisherQrCode::with(['publisher', 'reviewer'])
             ->when($filters['status'] ?? null, fn ($query, string $status) => $query->where('status', $status))
             ->when($filters['q'] ?? null, function ($query, string $term) {
                 $query->whereHas('publisher', fn ($publisher) => $publisher->where('name', 'like', '%'.$term.'%'));
@@ -32,7 +32,10 @@ class PublisherQrCodeModerationController extends Controller
 
     public function image(PublisherQrCode $publisherQrCode)
     {
-        return Storage::disk('local')->response(
+        $disk = Storage::disk('local');
+        abort_unless($disk->exists($publisherQrCode->image_path), 404);
+
+        return $disk->response(
             $publisherQrCode->image_path,
             'publisher-'.$publisherQrCode->publisher_id.'-qr-code.'.pathinfo($publisherQrCode->image_path, PATHINFO_EXTENSION),
             ['X-Content-Type-Options' => 'nosniff'],

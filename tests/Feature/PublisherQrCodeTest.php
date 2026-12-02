@@ -36,6 +36,9 @@ class PublisherQrCodeTest extends TestCase
         $firstPath = $qrCode->image_path;
         Storage::disk('local')->assertExists($firstPath);
         $this->assertSame('pending', $qrCode->status);
+        $this->actingAs($publisher)
+            ->get(route('publisher.qr-code.image', absolute: false))
+            ->assertOk();
 
         $qrCode->update(['status' => 'approved']);
         $this->post(route('publisher.qr-code.store', absolute: false), [
@@ -43,6 +46,7 @@ class PublisherQrCodeTest extends TestCase
         ])->assertSessionHasNoErrors();
 
         $qrCode->refresh();
+        $this->assertNotSame($firstPath, $qrCode->image_path);
         Storage::disk('local')->assertMissing($firstPath);
         Storage::disk('local')->assertExists($qrCode->image_path);
         $this->assertSame('pending', $qrCode->status);
@@ -96,6 +100,7 @@ class PublisherQrCodeTest extends TestCase
             'publisher_id' => $publisher->id,
             'domain' => 'qr-visibility.example',
             'status' => 'approved',
+            'is_active' => true,
             'verification_status' => 'verified',
             'verified_at' => now(),
             'guest_post_enabled' => true,
@@ -138,10 +143,23 @@ class PublisherQrCodeTest extends TestCase
             'reviewed_by' => $admin->id,
         ]);
 
-        $this->get(route('marketplace.show', $website, absolute: false))
+        $marketplaceResponse = $this->actingAs($buyer)
+            ->get(route('marketplace.show', $website, absolute: false))
             ->assertOk()
             ->assertSee('QR Publisher')
+            ->assertSee('Continue to secure checkout')
             ->assertSee(route('publisher-qr-codes.image', ['publisherQrCode' => $qrCode, 'download' => 1], absolute: false));
+        $marketplaceHtml = $marketplaceResponse->getContent();
+        $this->assertLessThan(
+            strpos($marketplaceHtml, 'Continue to secure checkout'),
+            strpos($marketplaceHtml, 'Download QR Code'),
+        );
+        $this->get(route('publisher-qr-codes.image', $qrCode, absolute: false))->assertOk();
+        $download = $this->get(route('publisher-qr-codes.image', [
+            'publisherQrCode' => $qrCode,
+            'download' => 1,
+        ], absolute: false))->assertOk();
+        $this->assertStringContainsString('attachment', $download->headers->get('content-disposition'));
 
         $order = Order::create([
             'advertiser_id' => $buyer->id,
