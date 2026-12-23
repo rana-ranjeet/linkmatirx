@@ -2,11 +2,13 @@
 
 namespace App\Http\Controllers;
 
+use App\Services\WebsiteMarketplaceQuery;
+use Illuminate\Http\Request;
 use Illuminate\View\View;
 
 class IndustryPageController extends Controller
 {
-    public function show(string $slug): View
+    public function show(Request $request, string $slug, WebsiteMarketplaceQuery $marketplace): View
     {
         $industry = config("industries.{$slug}");
 
@@ -57,7 +59,14 @@ class IndustryPageController extends Controller
             ],
         ];
 
+        $filters = $marketplace->validateFilters($request);
+        $filters['category'] = $slug;
+
         return view('public.industries.show', [
+            ...$marketplace->listing($filters),
+            'categories' => $marketplace->categories(),
+            'currencies' => $marketplace->currencies(),
+            'filters' => $filters,
             'slug' => $slug,
             'industry' => $industry,
             'landing' => $landing,

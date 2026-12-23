@@ -2,6 +2,10 @@
 
 namespace Tests\Feature;
 
+use App\Enums\UserRole;
+use App\Models\User;
+use App\Models\Website;
+use App\Models\WebsiteCategory;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -134,5 +138,34 @@ class IndustryPagesTest extends TestCase
     public function test_unknown_industry_page_returns_not_found(): void
     {
         $this->get('http://localhost/unknown-link-building-sites')->assertNotFound();
+    }
+
+    public function test_industry_listing_uses_locked_category_filters_and_limits_guest_results_to_five(): void
+    {
+        $publisher = User::factory()->create(['role' => UserRole::Publisher]);
+        $category = WebsiteCategory::create(['name' => 'Finance', 'slug' => 'finance']);
+
+        for ($index = 1; $index <= 6; $index++) {
+            Website::create([
+                'publisher_id' => $publisher->id,
+                'category_id' => $category->id,
+                'domain' => 'finance-site-'.$index.'.example',
+                'status' => 'approved',
+                'verification_status' => 'verified',
+                'verified_at' => now(),
+                'guest_post_price_cents' => 10000,
+                'domain_rating' => 50,
+                'currency' => 'USD',
+            ]);
+        }
+
+        $this->get(route('industries.finance', ['min_dr' => 40]))
+            ->assertOk()
+            ->assertSee('Finance')
+            ->assertSee('name="category" value="finance"', false)
+            ->assertSee('Showing 5 of 6 matching websites')
+            ->assertSee('finance-site-6.example')
+            ->assertDontSee('finance-site-1.example')
+            ->assertSee('Log in to see more');
     }
 }

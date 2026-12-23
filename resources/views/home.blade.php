@@ -151,18 +151,22 @@
     <section class="hero-section">
         <div class="container hero-grid">
             <div class="hero-copy">
-                <p class="eyebrow"><span style="color:#ff4d55"># No1</span> Link Building Platform</p>
-                <h1>LinkMetrics: Data-Driven Insights for <span>Smarter Link Acquisition</span></h1>
-                <p class="hero-intro">LinkMetrics is an industry-leading link building services and guest post service provider that gives you access to <strong>10,000+ verified media outlets</strong> with key SEO metrics from <strong>Moz, Ahrefs, Majestic and more</strong>. Analyse DA, PA, DR, UR, Traffic, Trust and Citation Flow — and use our DA Spike Checker and competitor comparison tools to find high-quality, trustworthy link opportunities.</p>
+                <p class="eyebrow">LinkMetrics Link Building Marketplace</p>
+                <h1>The Smarter Way to Build <span>Powerful Backlinks</span></h1>
+                <p class="hero-intro"><strong>LinkMetrics – Your All-in-One Link Building Marketplace</strong></p>
+                <p class="hero-intro">Discover, compare, and acquire high-quality backlinks from 10,000+ websites across multiple industries. Access powerful SEO insights, evaluate website authority, explore organic traffic, and find the right publishers for your SEO campaigns.</p>
+                <p class="hero-intro">From premium guest posts to seamless link insertions, LinkMetrics makes link building transparent, data-driven, and effortless.</p>
                 <div class="d-flex flex-wrap gap-3 mt-4">
-                    <a class="btn btn-red" href="{{ route('link-marketplace') }}">Browse Marketplace</a>
-                    <a class="btn btn-outline-light" href="#publisher-cta">Become a Publisher</a>
+                    <a class="btn btn-red" href="{{ route('marketplace.index') }}">Explore Publishers</a>
+                    <a class="btn btn-outline-light" href="{{ route('marketplace.index', ['service' => 'link_insertion']) }}">Find Link Opportunities</a>
                 </div>
                 <div class="hero-proof">
-                    <span><b style="color:#ffcc29">✓</b> Human-verified websites</span>
-                    <span><b style="color:#ffcc29">✓</b> Escrow-protected payments</span>
-                    <span><b style="color:#ffcc29">✓</b> Live link guarantee</span>
+                    <span><b style="color:#ffcc29">✓</b> 10,000+ Websites</span>
+                    <span><b style="color:#ffcc29">✓</b> Verified Publishers</span>
+                    <span><b style="color:#ffcc29">✓</b> Real SEO Insights</span>
+                    <span><b style="color:#ffcc29">✓</b> Secure Transactions</span>
                 </div>
+                <p class="hero-tagline"><em>Find Better Links. Build More Authority. Rank Higher.</em></p>
             </div>
             <div class="laptop" aria-hidden="true">
                 <div class="laptop-screen"><div class="mock">

@@ -197,7 +197,7 @@
                 <nav aria-label="Top niches footer links"><h2>Top Niches</h2><a href="{{ route('marketplace.index', ['category' => 'business']) }}">Business</a><a href="{{ route('marketplace.index', ['category' => 'technology']) }}">Technology</a><a href="{{ route('marketplace.index', ['category' => 'finance']) }}">Finance</a><a href="{{ route('marketplace.index', ['category' => 'health-wellness']) }}">Health</a><a href="{{ route('marketplace.index', ['category' => 'gaming']) }}">gaming</a><a href="{{ route('marketplace.index', ['category' => 'crypto']) }}">Crypto</a><a href="{{ route('marketplace.index', ['category' => 'travel']) }}">Travel</a></nav>
             </div>
             <div class="container reference-footer-bottom">
-                <p>© {{ now()->year }} LinkMetrics · linkmetrics.io — Guest Post &amp; PR Marketplace</p>
+                <p>© {{ now()->year }} LinkMetrics · linkmetrics.io — Guest Post &amp; PR Marketplace · <a href="https://asthatechnologies.org/" target="_blank" rel="noopener noreferrer">Astha Technologies</a></p>
                 <nav aria-label="Legal footer links"><a href="{{ route('terms') }}">Terms &amp; Conditions</a><span>·</span><a href="{{ route('privacy') }}">Privacy Policy</a><span>·</span><a href="{{ route('refund-policy') }}">Refund Policy</a><span>·</span><a href="{{ route('cookie-policy') }}">GDPR Compliance</a></nav>
             </div>
         </footer>

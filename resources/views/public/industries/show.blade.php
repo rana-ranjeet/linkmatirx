@@ -17,6 +17,35 @@
         </div>
     </section>
 
+    <section class="service-section service-section-tint" id="industry-websites">
+        <div class="container">
+            <div class="service-section-head">
+                <h2>Browse {{ $industry['label'] }} websites</h2>
+                <p>Filter publishers by price, SEO metrics, traffic, country, language, link type, and accepted content.</p>
+            </div>
+            <div class="industry-filter-wrap">
+                @include('marketplace.partials.filters', [
+                    'filterAction' => route('industries.'.$slug),
+                    'clearFiltersUrl' => route('industries.'.$slug).'#industry-websites',
+                    'lockedCategory' => true,
+                    'lockedCategoryLabel' => $industry['label'],
+                ])
+            </div>
+            <p class="marketplace-result-count">Showing {{ $websites->count() }} of {{ $matchedWebsiteCount }} matching {{ Str::plural('website', $matchedWebsiteCount) }}</p>
+            <div class="website-grid">
+                @forelse ($websites as $website)
+                    @include('marketplace.partials.website-card', ['website' => $website])
+                @empty
+                    <div class="empty-state"><h3>No websites match these filters</h3><p>Try clearing one or more filters to see available {{ strtolower($industry['label']) }} websites.</p></div>
+                @endforelse
+            </div>
+            @include('marketplace.partials.guest-gate')
+            @if (method_exists($websites, 'links'))
+                <div class="pagination-wrap">{{ $websites->links() }}</div>
+            @endif
+        </div>
+    </section>
+
     @if ($landing)
         <section class="service-section">
             <div class="container">
