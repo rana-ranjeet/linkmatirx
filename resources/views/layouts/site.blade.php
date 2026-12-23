@@ -20,6 +20,9 @@
     <meta property="og:description" content="{{ $ogDescription }}">
     <meta property="og:url" content="{{ $canonicalUrl }}">
     <title>{{ $seoTitle }} | {{ config('app.name', 'LINKMETRICS') }}</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=Sora:wght@500;600;700;800&display=swap" rel="stylesheet">
     @stack('head')
     @vite(['resources/css/app.css', 'resources/js/app.js'])
 </head>
@@ -33,6 +36,17 @@
     $isAdminWorkspace = auth()->check()
         && auth()->user()->role->isSuperAdmin()
         && request()->routeIs('admin.*');
+    $industryPages = config('industries', []);
+    $industryDefinitions = array_map(
+        fn ($slug, $industry) => [$industry['label'], $slug],
+        array_keys($industryPages),
+        array_values($industryPages),
+    );
+    $industryCounts = \App\Models\WebsiteCategory::query()
+        ->withCount(['websites' => fn ($query) => $query->approved()])
+        ->whereIn('slug', array_column($industryDefinitions, 1))
+        ->pluck('websites_count', 'slug')
+        ->all();
 @endphp
 <body @class(['publisher-workspace-page' => $isPublisherWorkspace || $isAdvertiserWorkspace || $isAdminWorkspace])>
     @if ($isPublisherWorkspace || $isAdvertiserWorkspace || $isAdminWorkspace)
@@ -107,47 +121,54 @@
     @else
         <header class="site-header">
             <div class="container site-nav">
-                <a class="brand" href="{{ route('home') }}"><img class="brand-mark" src="{{ asset('images/linkvio-logo.jpg') }}" alt=""> LINKMETRICS</a>
+                <a class="brand" href="{{ route('home') }}"><img class="reference-logo" src="{{ asset('images/linkmetrics-logo.svg') }}" alt="LinkMetrics"></a>
                 <button class="nav-toggle" type="button" aria-label="Toggle navigation" aria-expanded="false" aria-controls="site-navigation" data-nav-toggle>
                     <span></span><span></span><span></span>
                 </button>
-                <nav class="site-nav-links" id="site-navigation" data-nav-menu aria-label="Main navigation">
+                <nav class="site-nav-links" id="site-navigation" data-nav-menu aria-label="Main menu">
                     <div class="nav-primary">
                         <a @class(['is-current' => request()->routeIs('home')]) href="{{ route('home') }}">Home</a>
-                        <a @class(['is-current' => request()->routeIs('marketplace.*')]) href="{{ route('marketplace.index') }}">Marketplace</a>
+                        <a href="{{ route('about-us') }}">About Us</a>
                         <div class="nav-dropdown">
-                            <button class="nav-dropdown-toggle" type="button" aria-expanded="false" aria-controls="solutions-menu" data-dropdown-toggle>Solutions <span class="nav-caret" aria-hidden="true"></span></button>
-                            <div class="nav-dropdown-menu" id="solutions-menu">
-                                <a href="{{ route('register', ['role' => 'advertiser']) }}">For advertisers</a>
-                                <a href="{{ route('register', ['role' => 'publisher']) }}">For publishers</a>
-                                <a @class(['is-current' => request()->routeIs('how-it-works')]) href="{{ route('how-it-works') }}">How it works</a>
-                                @guest<a href="{{ route('register') }}">Campaign workspace</a>@else<a href="{{ route('dashboard') }}">Campaign workspace</a>@endguest
+                            <button class="nav-dropdown-toggle" type="button" aria-expanded="false" aria-controls="services-menu" data-dropdown-toggle>Services <span class="nav-caret" aria-hidden="true"></span></button>
+                            <div class="nav-dropdown-menu" id="services-menu">
+                                <a href="{{ route('link-marketplace') }}">Link Marketplace</a>
+                                <a href="{{ route('guest-post-service') }}">Guest Posts</a>
+                                <a href="{{ route('niche-edits') }}">Niche Edits</a>
+                                <a href="{{ route('pr-website') }}">PR Websites</a>
+                                <a href="{{ route('pr-package') }}">PR Packages</a>
+                                <a href="{{ route('seo-service') }}">SEO Services</a>
+                                <a href="{{ route('app-development-service') }}">App Development</a>
+                                <a href="{{ route('content-writing') }}">Content Writing</a>
                             </div>
                         </div>
-                        <div class="nav-dropdown nav-resources">
-                            <button class="nav-dropdown-toggle" type="button" aria-expanded="false" aria-controls="resources-menu" data-dropdown-toggle>Resources <span class="nav-caret" aria-hidden="true"></span></button>
-                            <div class="nav-dropdown-menu nav-dropdown-menu-right" id="resources-menu">
-                                <a @class(['is-current' => request()->routeIs('blog.*')]) href="{{ route('blog.index') }}">Blog</a>
-                                <a @class(['is-current' => request()->routeIs('about')]) href="{{ route('about') }}">About LINKMETRICS</a>
-                                <a @class(['is-current' => request()->routeIs('faqs')]) href="{{ route('faqs') }}">Help center</a>
-                                <a @class(['is-current' => request()->routeIs('contact')]) href="{{ route('contact') }}">Contact</a>
+                        <div class="nav-dropdown nav-industries">
+                            <button class="nav-dropdown-toggle" type="button" aria-expanded="false" aria-controls="industries-menu" data-dropdown-toggle>Industries <span class="nav-caret" aria-hidden="true"></span></button>
+                            <div class="nav-dropdown-menu nav-dropdown-menu-industries" id="industries-menu">
+                                <h2>Browse websites by niche</h2>
+                                <div class="industry-grid">
+                                    @foreach ($industryDefinitions as [$label, $category])
+                                        <a href="{{ route('industries.'.$category) }}">
+                                            <strong>{{ $label }}</strong>
+                                            <small>{{ $industryCounts[$category] ?? 0 }} {{ ((int) ($industryCounts[$category] ?? 0)) === 1 ? 'site' : 'sites' }}</small>
+                                        </a>
+                                    @endforeach
+                                    <a href="{{ route('niche-edits') }}">
+                                        <strong>Niche Edits</strong>
+                                        <small>Link insertion service</small>
+                                    </a>
+                                </div>
                             </div>
                         </div>
-                        <a @class(['is-current' => request()->routeIs('pricing')]) href="{{ route('pricing') }}">Pricing</a>
+                        <a @class(['is-current' => request()->routeIs('blog.*')]) href="{{ route('blog.index') }}">Blog</a>
+                        <a href="{{ route('contact-us') }}">Contact Us</a>
                     </div>
                     <div class="nav-actions">
+                        <a class="header-search" href="{{ route('marketplace.index') }}" aria-label="Search"><span aria-hidden="true">⌕</span></a>
                         @auth
                             <a class="nav-login" href="{{ route('dashboard') }}">Dashboard</a>
-                            @if (auth()->user()->role === \App\Enums\UserRole::Advertiser)
-                                <a class="nav-login" href="{{ route('advertiser.orders.index') }}">My orders</a>
-                            @endif
-                            <form method="POST" action="{{ route('logout') }}" class="nav-logout">
-                                @csrf
-                                <button type="submit">Log out</button>
-                            </form>
                         @else
-                            <a class="nav-login" href="{{ route('login') }}">Sign in</a>
-                            <a class="btn nav-cta" href="{{ route('register') }}">Sign up <span aria-hidden="true">&rarr;</span></a>
+                            <a class="nav-login btn nav-cta" href="{{ route('login') }}">Log In</a>
                         @endauth
                     </div>
                 </nav>
@@ -165,21 +186,19 @@
             @yield('content')
         </main>
 
-        <footer class="site-footer">
-            <div class="container footer-inner">
-                <a class="brand brand-footer" href="{{ route('home') }}"><img class="brand-mark" src="{{ asset('images/linkvio-logo.jpg') }}" alt=""> LINKMETRICS</a>
-                <p>Thoughtful connections between brands and publishers.</p>
-                <nav class="footer-links" aria-label="Footer navigation">
-                    <a href="{{ route('about') }}">About</a>
-                    <a href="{{ route('contact') }}">Contact</a>
-                    <a href="{{ route('blog.index') }}">Blog</a>
-                    <a href="{{ route('privacy') }}">Privacy</a>
-                    <a href="{{ route('disclaimer') }}">Disclaimer</a>
-                    <a href="{{ route('terms') }}">Terms</a>
-                    <a href="{{ route('refund-policy') }}">Refunds</a>
-                    <a href="{{ route('cookie-policy') }}">Cookies</a>
-                </nav>
-                <span>&copy; {{ now()->year }} LINKMETRICS</span>
+        <footer class="reference-footer">
+            <div class="container reference-footer-grid">
+                <div class="reference-footer-brand">
+                    <a class="brand" href="{{ route('home') }}"><img class="reference-logo" src="{{ asset('images/linkmetrics-logo.svg') }}" alt="LinkMetrics"></a>
+                    <p>A marketplace connecting advertisers with independent publishers. Browse listings, compare service details, and manage publishing orders in one place.</p>
+                </div>
+                <nav aria-label="Company footer links"><h2>Company</h2><a href="{{ route('about-us') }}">About Us</a><a href="{{ route('link-marketplace') }}">Marketplace</a><a href="{{ route('blog.index') }}">Blog</a><a href="{{ route('contact-us') }}">Contact Us</a><a href="{{ route('register', ['role' => 'publisher']) }}">Become a Publisher</a><a href="{{ route('login') }}">Log In</a></nav>
+                <nav aria-label="Services footer links"><h2>Services</h2><a href="{{ route('guest-post-service') }}">Guest Posts</a><a href="{{ route('niche-edits') }}">Niche Edits</a><a href="{{ route('pr-website') }}">PR Websites</a><a href="{{ route('pr-package') }}">PR Packages</a><a href="{{ route('seo-service') }}">SEO Services</a><a href="{{ route('app-development-service') }}">App Development</a><a href="{{ route('content-writing') }}">Content Writing</a></nav>
+                <nav aria-label="Top niches footer links"><h2>Top Niches</h2><a href="{{ route('marketplace.index', ['category' => 'business']) }}">Business</a><a href="{{ route('marketplace.index', ['category' => 'technology']) }}">Technology</a><a href="{{ route('marketplace.index', ['category' => 'finance']) }}">Finance</a><a href="{{ route('marketplace.index', ['category' => 'health-wellness']) }}">Health</a><a href="{{ route('marketplace.index', ['category' => 'gaming']) }}">gaming</a><a href="{{ route('marketplace.index', ['category' => 'crypto']) }}">Crypto</a><a href="{{ route('marketplace.index', ['category' => 'travel']) }}">Travel</a></nav>
+            </div>
+            <div class="container reference-footer-bottom">
+                <p>© {{ now()->year }} LinkMetrics · linkmetrics.io — Guest Post &amp; PR Marketplace</p>
+                <nav aria-label="Legal footer links"><a href="{{ route('terms') }}">Terms &amp; Conditions</a><span>·</span><a href="{{ route('privacy') }}">Privacy Policy</a><span>·</span><a href="{{ route('refund-policy') }}">Refund Policy</a><span>·</span><a href="{{ route('cookie-policy') }}">GDPR Compliance</a></nav>
             </div>
         </footer>
     @endif

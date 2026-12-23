@@ -17,7 +17,18 @@ class PaymentLedgerService
         return DB::transaction(function () use ($order, $gateway, $gatewayAmountCents): PaymentTransaction {
             $settings = PaymentSetting::current();
             $commissionPercent = (float) $settings->commission_percent;
+            $publisherAllocationPercent = (float) $settings->publisher_allocation_percent;
+            abort_unless(
+                $commissionPercent >= 0
+                    && $commissionPercent <= 100
+                    && abs($commissionPercent + $publisherAllocationPercent - 100) < 0.001
+                    && $settings->release_delay_hours >= 1
+                    && $settings->release_delay_hours <= 8760,
+                409,
+                'Payment allocation and release settings are invalid.',
+            );
             $commissionCents = (int) round($order->amount_cents * $commissionPercent / 100);
+            $releaseDelayHours = (int) $settings->release_delay_hours;
             $transaction = $order->paymentTransaction()->create([
                 'publisher_id' => $order->publisher_id,
                 'gateway' => $gateway,
@@ -26,6 +37,10 @@ class PaymentLedgerService
                 'commission_cents' => $commissionCents,
                 'publisher_earning_cents' => $order->amount_cents - $commissionCents,
                 'commission_percent' => $commissionPercent,
+                'publisher_allocation_percent' => $publisherAllocationPercent,
+                'release_delay_hours' => $releaseDelayHours,
+                'manual_upi_id' => $gateway === 'manual_upi' ? $settings->manual_upi_id : null,
+                'manual_upi_payee_name' => $gateway === 'manual_upi' ? $settings->manual_upi_payee_name : null,
                 'currency' => $order->currency,
                 'status' => 'pending',
             ]);
@@ -104,7 +119,7 @@ class PaymentLedgerService
                 'paid_at' => $lockedOrder->paid_at ?? now(),
                 'payment_status' => 'paid',
                 'order_status' => 'pending',
-                'payout_status' => 'pending',
+                'payout_status' => $gateway === 'manual_upi' ? 'held' : 'pending',
                 'transaction_id' => $lockedOrder->transaction_id ?: (string) Str::uuid(),
                 'publisher_amount_cents' => $transaction->publisher_earning_cents,
                 'platform_commission_cents' => $transaction->commission_cents,
@@ -126,7 +141,7 @@ class PaymentLedgerService
                 'commission_cents' => $transaction->commission_cents,
                 'payable_cents' => $transaction->publisher_earning_cents,
                 'currency' => $transaction->currency,
-                'status' => 'pending',
+                'status' => $gateway === 'manual_upi' ? 'held' : 'pending',
                 'available_at' => null,
             ]);
 
@@ -140,11 +155,15 @@ class PaymentLedgerService
         $paidOrder = Order::with(['advertiser', 'publisher'])->findOrFail($order->id);
         $paidOrder->advertiser->notify(new OrderPaymentNotification(
             $paidOrder,
-            'Payment successful! Your payment is secured. Waiting for admin approval.',
+            $gateway === 'manual_upi'
+                ? 'Your Manual UPI payment for order #'.$paidOrder->id.' was verified and publisher funds are held in escrow.'
+                : 'Payment successful! Your payment is secured. Waiting for admin approval.',
         ));
         $paidOrder->publisher->notify(new OrderPaymentNotification(
             $paidOrder,
-            'Buyer payment for order #'.$paidOrder->id.' is secured in escrow and is waiting for admin approval.',
+            $gateway === 'manual_upi'
+                ? 'Buyer payment for order #'.$paidOrder->id.' was verified. Your publisher allocation is held in escrow.'
+                : 'Buyer payment for order #'.$paidOrder->id.' is secured in escrow and is waiting for admin approval.',
         ));
 
         return true;

@@ -29,11 +29,20 @@ class PaymentSettingsController extends Controller
             'admin_bank_name' => ['nullable', 'string', 'max:255'],
             'admin_ifsc_code' => ['nullable', 'string', 'regex:/^[A-Z]{4}0[A-Z0-9]{6}$/i'],
             'razorpay_key_id' => ['nullable', 'string', 'max:255'],
+            'manual_upi_id' => ['nullable', 'string', 'regex:/^[A-Za-z0-9._-]{2,100}@[A-Za-z0-9.-]{2,100}$/'],
+            'manual_upi_payee_name' => ['nullable', 'string', 'max:255'],
             'commission_percent' => ['required', 'numeric', 'between:0,100'],
+            'publisher_allocation_percent' => ['required', 'numeric', 'between:0,100'],
+            'release_delay_hours' => ['required', 'integer', 'between:1,8760'],
             'automatic_transfers_enabled' => ['required', 'boolean'],
             'minimum_wallet_topup' => ['required', 'regex:/^\d{1,8}(?:\.\d{1,2})?$/'],
             'maximum_wallet_topup' => ['required', 'regex:/^\d{1,8}(?:\.\d{1,2})?$/'],
         ]);
+        if (abs((float) $validated['commission_percent'] + (float) $validated['publisher_allocation_percent'] - 100) > 0.001) {
+            throw ValidationException::withMessages([
+                'publisher_allocation_percent' => 'Admin commission and publisher allocation must total 100%.',
+            ]);
+        }
         $minimumTopupPaise = $this->toPaise($validated['minimum_wallet_topup']);
         $maximumTopupPaise = $this->toPaise($validated['maximum_wallet_topup']);
         if ($minimumTopupPaise < 100 || $maximumTopupPaise < $minimumTopupPaise) {

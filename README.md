@@ -6,7 +6,7 @@ Administrators can create and manage SEO blog posts in the protected admin works
 
 ## Requirements
 
-- PHP 8.2 or newer with `curl`, `dom`, `pdo_mysql`, `mbstring`, `openssl`, `fileinfo`, and `zip`
+- PHP 8.5 or newer with `curl`, `dom`, `pdo_mysql`, `mbstring`, `openssl`, `fileinfo`, and `zip`
 - Composer
 - MySQL 8 or compatible
 - Node.js and npm
@@ -50,6 +50,8 @@ Public registration permits only `advertiser` and `publisher` roles. Privileged 
 To grant local super administrator access, create an account normally, verify its email, then run `php artisan app:make-admin your-email@example.com` and confirm the prompt. Sign in at `/login` with that account's own email and password, then open `/admin/dashboard`. There are no built-in administrator credentials; do not add shared default passwords or publish credentials in the repository.
 
 Advertisers can place an order through Stripe Checkout. INR listings also support Razorpay Checkout and the buyer wallet. Payment success is accepted only from provider-side verification/webhooks; successful payments are recorded as escrowed and orders wait for admin approval. Commission is snapshotted at checkout using **Admin → Payment settings**. Razorpay Route transfers can be initiated by an admin only after the setting is enabled and the publisher's bank details and linked account have been reviewed and verified. Transfer state stays pending until Razorpay confirms it in its API response or signed webhook; confirmed failures may be retried, while ambiguous network outcomes are locked against retry to avoid duplicate transfers. Configure `/razorpay/webhook` for `payment.captured`, `payment.failed`, `refund.processed`, `refund.failed`, `transfer.processed`, `transfer.failed`, and `transfer.reversed`. Configure Stripe webhooks for `checkout.session.completed`, `checkout.session.expired`, and `refund.updated`. Full refunds use the original provider and are not recorded as refunded until provider confirmation; wallet-funded portions are returned to the buyer wallet. Stripe and wallet-only purchases do not support publisher marketplace transfers through Razorpay Route and remain unpaid out; use a payout provider/API with platform-funded transfers to automate those cases. Razorpay Route transfers also cannot exceed the Razorpay-captured portion of a wallet-split payment. Sensitive bank, UPI, and provider-linked account values are encrypted at rest; account numbers are masked in admin and publisher dashboards. Order and payout attempts are recorded in payment and history ledgers.
+
+Manual UPI is an additional INR checkout option. Configure the receiving UPI ID and payee under **Admin → Payment settings**. Buyers submit the bank-generated UTR and screenshot; an administrator must verify the actual bank credit before the order activates. Verified payments are allocated in the internal ledger using the order's snapshotted commission and publisher percentages; this does not split or transfer bank funds. Publisher funds stay held until work is submitted, the buyer approves it, and the snapshotted release delay passes. Disputes pause the release. Publishers request withdrawals to a UPI ID, and an administrator records the actual payout UTR after manually paying.
 
 ## Marketplace data
 
@@ -105,7 +107,7 @@ npm audit
 
 The app is ready to deploy, but Hostinger-specific values (database host/name/user, domain, and mail credentials) must come from your hPanel account. Never upload the local `.env` or put production secrets in Git.
 
-1. In hPanel, confirm the hosting plan supports PHP 8.2 or newer and the required PHP extensions (`curl`, `dom`, `pdo_mysql`, `mbstring`, `openssl`, `fileinfo`, and `zip`). Select a MySQL-compatible database and enable HTTPS for the domain.
+1. In hPanel, confirm the hosting plan supports PHP 8.5 or newer and the required PHP extensions (`curl`, `dom`, `pdo_mysql`, `mbstring`, `openssl`, `fileinfo`, and `zip`). Select a MySQL-compatible database and enable HTTPS for the domain.
 2. Create a production database and a dedicated database user in hPanel. Grant that user access to the app database and note the exact host, database name, username, and password shown there.
 3. Upload the complete Laravel project to a directory outside the web root (for example, `domains/example.com/laravel-app`). The domain's document root must be the project's `public` directory. Never point the domain at the project root.
    - If your plan does not let you set a custom document root, keep the Laravel project outside `public_html`, copy only the contents of its `public` directory into `public_html`, and update `public_html/index.php` paths for `storage/framework/maintenance.php`, `vendor/autoload.php`, and `bootstrap/app.php` to point to the private project directory. Do not copy `.env`, `vendor`, or the rest of the project into `public_html`.
@@ -145,3 +147,11 @@ The app is ready to deploy, but Hostinger-specific values (database host/name/us
 7. Open the HTTPS domain and test registration, login, email delivery, database-backed sessions, and image uploads. Keep regular database and uploaded-file backups. Do not run the demo-data seeder in production.
 
 The configured queue uses the database driver; queued work needs a worker process. If the hosting plan cannot keep a worker running, configure a supported alternative before relying on queued jobs. For deployment errors, check the Laravel log in `storage/logs` and Hostinger's PHP error log; never enable `APP_DEBUG` on the public site.
+
+Configure a system cron entry to run Laravel's scheduler every minute so approved publisher balances release without a user visiting the site:
+
+```sh
+* * * * * cd /path/to/linkmetrics && php artisan schedule:run >> /dev/null 2>&1
+```
+
+Financial timestamps are stored in UTC and displayed in the viewer's local timezone.

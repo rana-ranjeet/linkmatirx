@@ -10,19 +10,32 @@ use App\Models\WalletTransaction;
 use App\Models\Order;
 use App\Models\PublisherProfile;
 use App\Models\PayoutHistory;
+use App\Models\ManualPaymentSubmission;
 use App\Services\EscrowPayoutService;
 use App\Services\EscrowRefundService;
+use App\Services\ManualUpiPaymentService;
+use App\Services\OrderFinancialWorkflow;
+use App\Services\PublisherBalanceService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 
 class PaymentManagementController extends Controller
 {
-    public function index(): View
+    public function index(PublisherBalanceService $balances): View
     {
+        $payoutRequests = PublisherPayoutRequest::with(['publisher.publisherProfile', 'reviewer'])
+            ->latest()
+            ->paginate(15, ['*'], 'payouts_page');
+        $payoutAvailableBalances = $payoutRequests->getCollection()->mapWithKeys(
+            fn (PublisherPayoutRequest $payout): array => [
+                $payout->id => $balances->summaries($payout->publisher)->get($payout->currency)['available_cents'] ?? 0,
+            ],
+        );
         $totals = PaymentTransaction::query()
             ->join('orders', 'orders.id', '=', 'payment_transactions.order_id')
             ->where('payment_transactions.status', 'successful')
@@ -34,13 +47,44 @@ class PaymentManagementController extends Controller
         return view('admin.payments.index', [
             'totals' => $totals,
             'escrowTotals' => PaymentTransaction::query()
-                ->join('orders', 'orders.id', '=', 'payment_transactions.order_id')
-                ->where('payment_transactions.status', 'successful')
-                ->whereIn('orders.payout_status', ['pending', 'processing', 'failed'])
-                ->selectRaw('payment_transactions.currency, SUM(payment_transactions.amount_cents) as amount_cents')
-                ->groupBy('payment_transactions.currency')
+                ->join('publisher_earnings', 'publisher_earnings.payment_transaction_id', '=', 'payment_transactions.id')
+                ->where('publisher_earnings.status', 'held')
+                ->selectRaw('publisher_earnings.currency, SUM(publisher_earnings.payable_cents) as amount_cents')
+                ->groupBy('publisher_earnings.currency')
                 ->get()
                 ->keyBy('currency'),
+            'pendingReleaseTotals' => PublisherEarning::query()
+                ->where('status', 'pending_release')
+                ->selectRaw('currency, SUM(payable_cents) as amount_cents')
+                ->groupBy('currency')
+                ->get()
+                ->keyBy('currency'),
+            'pendingBuyerApprovalTotals' => PublisherEarning::query()
+                ->join('orders', 'orders.id', '=', 'publisher_earnings.order_id')
+                ->where('publisher_earnings.status', 'held')
+                ->where('orders.work_status', 'submitted')
+                ->selectRaw('publisher_earnings.currency, SUM(publisher_earnings.payable_cents) as amount_cents')
+                ->groupBy('publisher_earnings.currency')
+                ->get()
+                ->keyBy('currency'),
+            'disputedTotals' => PublisherEarning::query()
+                ->join('orders', 'orders.id', '=', 'publisher_earnings.order_id')
+                ->where('orders.dispute_status', 'open')
+                ->whereIn('publisher_earnings.status', ['held', 'pending_release'])
+                ->selectRaw('publisher_earnings.currency, SUM(publisher_earnings.payable_cents) as amount_cents')
+                ->groupBy('publisher_earnings.currency')
+                ->get()
+                ->keyBy('currency'),
+            'pendingBuyerApprovalCount' => Order::query()->where('work_status', 'submitted')->count(),
+            'openDisputes' => Order::with(['advertiser', 'publisher', 'website', 'paymentTransaction'])
+                ->where('dispute_status', 'open')
+                ->latest()
+                ->paginate(15, ['*'], 'disputes_page'),
+            'financialNotifications' => request()->user()->notifications()
+                ->where('type', \App\Notifications\FinancialActionNotification::class)
+                ->latest()
+                ->limit(10)
+                ->get(),
             'payoutTotals' => PayoutHistory::query()
                 ->where('status', 'paid')
                 ->selectRaw('currency, SUM(amount_cents) as amount_cents')
@@ -76,9 +120,8 @@ class PaymentManagementController extends Controller
             'payoutHistories' => PayoutHistory::with(['order.website', 'publisher', 'reviewer'])
                 ->latest()
                 ->paginate(15, ['*'], 'history_page'),
-            'payoutRequests' => PublisherPayoutRequest::with(['publisher.publisherProfile', 'reviewer'])
-                ->latest()
-                ->paginate(15, ['*'], 'payouts_page'),
+            'payoutRequests' => $payoutRequests,
+            'payoutAvailableBalances' => $payoutAvailableBalances,
             'walletDeposits' => WalletTransaction::with('wallet.user')
                 ->whereIn('type', ['credit', 'refund'])
                 ->latest()
@@ -90,7 +133,34 @@ class PaymentManagementController extends Controller
                 ->selectRaw('status, COUNT(*) as count')
                 ->groupBy('status')
                 ->pluck('count', 'status'),
+            'manualPaymentSubmissions' => ManualPaymentSubmission::with(['order.website', 'order.advertiser', 'order.paymentTransaction', 'reviewer'])
+                ->latest('submitted_at')
+                ->paginate(15, ['*'], 'manual_upi_page'),
         ]);
+    }
+
+    public function manualPaymentScreenshot(ManualPaymentSubmission $submission)
+    {
+        $disk = Storage::disk('local');
+        abort_unless($disk->exists($submission->screenshot_path), 404);
+
+        return $disk->response($submission->screenshot_path, null, [
+            'Content-Type' => $disk->mimeType($submission->screenshot_path) ?: 'application/octet-stream',
+            'X-Content-Type-Options' => 'nosniff',
+        ], 'inline');
+    }
+
+    public function reviewManualPayment(Request $request, ManualPaymentSubmission $submission, ManualUpiPaymentService $payments): RedirectResponse
+    {
+        $validated = $request->validate([
+            'action' => ['required', Rule::in(['approve', 'reject'])],
+            'reason' => ['nullable', 'required_if:action,reject', 'string', 'max:2000'],
+        ]);
+        $reviewed = $payments->review($submission, $request->user(), $validated['action'], $validated['reason'] ?? null);
+
+        return back()->with('status', $reviewed->status === 'approved'
+            ? 'Bank credit verified. The 20/80 allocation is recorded in escrow and the order is active.'
+            : 'Manual UPI payment rejected. The buyer can submit corrected proof.');
     }
 
     public function approveOrder(Request $request, Order $order, EscrowPayoutService $payouts): RedirectResponse
@@ -130,8 +200,17 @@ class PaymentManagementController extends Controller
         return back()->with('status', 'Publisher payout account verified.');
     }
 
-    public function refundOrder(Order $order, Request $request, EscrowRefundService $refunds): RedirectResponse
+    public function refundOrder(Order $order, Request $request, EscrowRefundService $refunds, OrderFinancialWorkflow $workflow): RedirectResponse
     {
+        if ($order->paymentTransaction?->gateway === 'manual_upi') {
+            $validated = $request->validate([
+                'refund_utr' => ['required', 'string', 'max:64', Rule::unique('orders', 'refund_transaction_id')],
+            ]);
+            $workflow->refundManualPayment($order, $request->user(), $validated['refund_utr']);
+
+            return back()->with('status', 'Manual refund UTR recorded. The unreleased publisher allocation was reversed.');
+        }
+
         $refundedOrder = $refunds->refund($order, $request->user()->id);
         if ($refundedOrder->refund_status === 'failed') {
             $failure = $refundedOrder->histories()->where('event', 'refund_failed')->latest()->first();
@@ -163,6 +242,16 @@ class PaymentManagementController extends Controller
                     'reviewed_at' => now(),
                     'review_reason' => null,
                 ]);
+                app(\App\Services\FinancialLedgerService::class)->record(
+                    'publisher_withdrawal_approved',
+                    'payout-'.$locked->id.'-approved',
+                    $locked->amount_cents,
+                    $locked->currency,
+                    actor: $request->user(),
+                    publisherCents: $locked->amount_cents,
+                    details: ['payout_request_id' => $locked->id],
+                    publisher: $locked->publisher,
+                );
             } elseif ($validated['action'] === 'reject' && $locked->status === 'pending') {
                 $locked->update([
                     'status' => 'rejected',
@@ -170,18 +259,52 @@ class PaymentManagementController extends Controller
                     'reviewed_at' => now(),
                     'review_reason' => $validated['reason'],
                 ]);
+                app(\App\Services\FinancialLedgerService::class)->record(
+                    'publisher_withdrawal_rejected',
+                    'payout-'.$locked->id.'-rejected',
+                    $locked->amount_cents,
+                    $locked->currency,
+                    actor: $request->user(),
+                    publisherCents: $locked->amount_cents,
+                    details: ['payout_request_id' => $locked->id, 'reason' => $validated['reason']],
+                    publisher: $locked->publisher,
+                );
             } elseif ($validated['action'] === 'paid' && $locked->status === 'approved') {
+                abort_if(blank($locked->upi_id), 409, 'This payout has no saved UPI ID.');
                 $locked->update([
                     'status' => 'paid',
                     'payout_reference' => $validated['payout_reference'],
                     'paid_at' => now(),
                 ]);
+                app(\App\Services\FinancialLedgerService::class)->record(
+                    'publisher_withdrawal_paid',
+                    'payout-'.$locked->id.'-paid',
+                    $locked->amount_cents,
+                    $locked->currency,
+                    actor: $request->user(),
+                    publisherCents: $locked->amount_cents,
+                    details: ['payout_request_id' => $locked->id, 'upi_id' => $locked->upi_id, 'utr' => $validated['payout_reference']],
+                    publisher: $locked->publisher,
+                );
             } else {
                 abort(409, 'This payout request has already been processed or must be approved first.');
             }
         });
 
         return back()->with('status', 'Payout request updated.');
+    }
+
+    public function resolveDispute(Request $request, Order $order, OrderFinancialWorkflow $workflow): RedirectResponse
+    {
+        $validated = $request->validate([
+            'resolution' => ['required', Rule::in(['release', 'refund'])],
+            'refund_utr' => ['nullable', 'required_if:resolution,refund', 'string', 'max:64', Rule::unique('orders', 'refund_transaction_id')],
+        ]);
+        $workflow->resolveDispute($order, $request->user(), $validated['resolution'], $validated['refund_utr'] ?? null);
+
+        return back()->with('status', $validated['resolution'] === 'refund'
+            ? 'Refund UTR recorded and unreleased publisher allocation reversed.'
+            : 'Dispute resolved. Publisher release is scheduled after the configured holding period.');
     }
 
     public function completeOrder(PublisherEarning $earning): RedirectResponse

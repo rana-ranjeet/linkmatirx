@@ -7,6 +7,8 @@ use App\Models\Order;
 use App\Models\OrderMessage;
 use App\Notifications\OrderMessageNotification;
 use App\Notifications\OrderArticleStatusNotification;
+use App\Notifications\OrderPaymentNotification;
+use App\Notifications\FinancialActionNotification;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -36,7 +38,7 @@ class OrderMessageController extends Controller
             'isPublisher' => $user->role === UserRole::Publisher,
             'unreadTotal' => $user->receivedOrderMessages()->whereNull('read_at')->count(),
             'notifications' => $user->notifications()
-                ->whereIn('type', [OrderMessageNotification::class, OrderArticleStatusNotification::class])
+                ->whereIn('type', [OrderMessageNotification::class, OrderArticleStatusNotification::class, OrderPaymentNotification::class, FinancialActionNotification::class])
                 ->latest()
                 ->limit(8)
                 ->get(),
@@ -56,6 +58,7 @@ class OrderMessageController extends Controller
             ]),
             'isPublisher' => $request->user()->role === UserRole::Publisher,
             'emailMessagesEnabled' => $request->user()->email_order_messages,
+            'manualPaymentSubmission' => $order->manualPaymentSubmissions()->latest('id')->first(),
             'unreadTotal' => $request->user()->receivedOrderMessages()->whereNull('read_at')->count(),
         ]);
     }
@@ -161,7 +164,7 @@ class OrderMessageController extends Controller
     public function openNotification(Request $request, string $notification): RedirectResponse
     {
         $item = $request->user()->notifications()->findOrFail($notification);
-        abort_unless(in_array($item->type, [OrderMessageNotification::class, OrderArticleStatusNotification::class], true), 404);
+        abort_unless(in_array($item->type, [OrderMessageNotification::class, OrderArticleStatusNotification::class, OrderPaymentNotification::class, FinancialActionNotification::class], true), 404);
         $order = Order::findOrFail($item->data['order_id'] ?? 0);
         $this->authorizeParticipant($request, $order);
         $item->markAsRead();

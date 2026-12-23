@@ -13,7 +13,7 @@ class DemoDataSeederTest extends TestCase
 {
     use RefreshDatabase;
 
-    public function test_demo_seeder_creates_verified_role_accounts_and_pending_sample_listings(): void
+    public function test_demo_seeder_creates_verified_role_accounts_and_marketplace_ready_inr_listings(): void
     {
         $previousPassword = getenv('DEMO_ACCOUNT_PASSWORD');
         putenv('DEMO_ACCOUNT_PASSWORD=local-demo-password-123');
@@ -48,18 +48,22 @@ class DemoDataSeederTest extends TestCase
         $publisher = User::where('email', 'demo-publisher@linkmetrics.test')->firstOrFail();
         $this->assertTrue($publisher->hasVerifiedEmail());
         $this->assertTrue(Hash::check('local-demo-password-123', $publisher->password));
+        $this->assertSame('INR', $publisher->publisherProfile->currency);
 
         $this->assertDatabaseCount('websites', 3);
         $this->assertDatabaseHas('websites', [
             'domain' => 'northstar-tech.test',
             'publisher_id' => $publisher->id,
-            'status' => 'pending',
+            'status' => 'approved',
+            'verification_status' => 'verified',
+            'currency' => 'INR',
+            'guest_post_enabled' => true,
+            'guest_post_price_cents' => 18900,
+            'link_insertion_enabled' => true,
+            'link_insertion_price_cents' => 9500,
             'domain_rating' => null,
             'organic_traffic' => null,
         ]);
-        $this->assertDatabaseMissing('websites', [
-            'domain' => 'northstar-tech.test',
-            'status' => 'approved',
-        ]);
+        $this->assertSame(3, Website::approved()->count());
     }
 }

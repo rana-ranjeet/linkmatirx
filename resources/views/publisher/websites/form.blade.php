@@ -20,7 +20,7 @@
         'Monthly Traffic' => $seoData['similarweb']['metrics']['monthly_visits'] ?? null,
     ];
     $languageOptions = ['en' => 'English', 'es' => 'Spanish', 'fr' => 'French', 'de' => 'German', 'it' => 'Italian', 'pt' => 'Portuguese', 'hi' => 'Hindi', 'ar' => 'Arabic', 'ja' => 'Japanese', 'zh' => 'Chinese', 'nl' => 'Dutch', 'ru' => 'Russian'];
-    $greyNicheOptions = ['casino' => 'Casino / Betting', 'cbd' => 'CBD', 'forex' => 'Forex', 'crypto' => 'Crypto', 'loan' => 'Loan', 'dating' => 'Dating / Escort'];
+    $greyNicheOptions = ['gaming' => 'gaming / Betting', 'cbd' => 'CBD', 'forex' => 'Forex', 'crypto' => 'Crypto', 'loan' => 'Loan', 'dating' => 'Dating / Escort'];
     $savedGreyPricing = old('grey_niches', collect($website->grey_niche_pricing ?? [])->map(fn ($niche) => [
         'enabled' => $niche['enabled'] ?? false,
         'price' => isset($niche['price_cents']) ? number_format($niche['price_cents'] / 100, 2, '.', '') : '',

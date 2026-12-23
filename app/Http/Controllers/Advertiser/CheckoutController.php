@@ -31,11 +31,11 @@ class CheckoutController extends Controller
     {
         abort_unless(Website::approved()->whereKey($website->getKey())->exists(), 404);
 
-        $greyServices = array_map(fn (string $category) => 'grey_'.$category, ['casino', 'cbd', 'forex', 'crypto', 'loan', 'dating']);
+        $greyServices = array_map(fn (string $category) => 'grey_'.$category, ['gaming', 'cbd', 'forex', 'crypto', 'loan', 'dating']);
         $hasArticleChoice = $request->exists('article_option');
         $validated = $request->validate([
             'service' => ['required', Rule::in(['guest_post', 'link_insertion', ...$greyServices])],
-            'payment_gateway' => ['required', Rule::in(['stripe', 'razorpay'])],
+            'payment_gateway' => ['required', Rule::in(['stripe', 'razorpay', 'manual_upi'])],
             'use_wallet' => ['nullable', 'boolean'],
             'brief' => ['nullable', 'string', 'max:5000'],
             'destination_url' => ['nullable', 'url:http,https', 'max:2048'],
@@ -128,6 +128,7 @@ class CheckoutController extends Controller
 
         $requestedGateway = $validated['payment_gateway'];
         $useWallet = $request->boolean('use_wallet');
+        abort_if($requestedGateway === 'manual_upi' && $useWallet, 422, 'Manual UPI orders must be paid in full without wallet balance.');
         abort_if($useWallet && strtoupper($website->currency) !== 'INR', 422, 'Wallet payments are available for INR orders only.');
         $walletLedger = app(BuyerWalletLedgerService::class);
         $walletAmountCents = $useWallet
@@ -135,7 +136,10 @@ class CheckoutController extends Controller
             : 0;
         $gatewayAmountCents = $amountCents - $walletAmountCents;
         $gateway = $gatewayAmountCents === 0 ? 'wallet' : $requestedGateway;
-        if ($gateway !== 'wallet') {
+        if ($gateway === 'manual_upi') {
+            abort_if(strtoupper($website->currency) !== 'INR', 422, 'Manual UPI payments are available for INR orders only.');
+            abort_if(blank(PaymentSetting::current()->manual_upi_id), 503, 'Manual UPI payments are not configured yet.');
+        } elseif ($gateway !== 'wallet') {
             $minimumAmount = $gateway === 'razorpay' ? 100 : 50;
             abort_if($gatewayAmountCents < $minimumAmount, 422, 'This service is below the payment minimum.');
             $secret = config("services.{$gateway}.secret");
@@ -223,19 +227,37 @@ class CheckoutController extends Controller
                 ->with('status', 'Payment successful! Your payment is secured. Waiting for admin approval.');
         }
 
+        if ($gateway === 'manual_upi') {
+            return response()->view('advertiser.manual-upi-checkout', [
+                'order' => $order->load('website', 'paymentTransaction'),
+            ]);
+        }
+
         if ($gateway === 'razorpay') {
             try {
                 return $this->createRazorpayCheckout($order, $website, $request);
             } catch (\Illuminate\Http\Client\ConnectionException|\Illuminate\Http\Client\RequestException $exception) {
-                app(PaymentLedgerService::class)->fail($order, 'Razorpay checkout creation failed.');
-                throw $exception;
+                $reason = $exception instanceof \Illuminate\Http\Client\RequestException
+                    ? (string) data_get($exception->response->json(), 'error.description', 'Razorpay checkout creation failed.')
+                    : 'Razorpay is temporarily unreachable.';
+
+                app(PaymentLedgerService::class)->fail($order, $reason);
+                Log::warning('Razorpay checkout could not be created.', [
+                    'order_id' => $order->id,
+                    'reason' => $reason,
+                ]);
+
+                return redirect()->route('marketplace.show', $website)
+                    ->with('payment-error', 'Payment gateway unavailable: '.$reason.' Please choose Stripe card payment or try again later.');
             }
         }
 
         Stripe::setApiKey($secret);
 
-        $session = Session::create([
+        try {
+            $session = Session::create([
             'mode' => 'payment',
+            'payment_method_types' => ['card'],
             'customer_email' => $request->user()->email,
             'client_reference_id' => (string) $order->id,
             'line_items' => [[
@@ -253,9 +275,19 @@ class CheckoutController extends Controller
                 'advertiser_id' => (string) $request->user()->id,
                 'website_id' => (string) $website->id,
             ],
-            'success_url' => route('advertiser.checkout.success', ['order' => $order->id]).'?session_id={CHECKOUT_SESSION_ID}',
-            'cancel_url' => route('advertiser.checkout.cancel', ['order' => $order->id]),
-        ]);
+                'success_url' => route('advertiser.checkout.success', ['order' => $order->id]).'?session_id={CHECKOUT_SESSION_ID}',
+                'cancel_url' => route('advertiser.checkout.cancel', ['order' => $order->id]),
+            ]);
+        } catch (ApiErrorException $exception) {
+            app(PaymentLedgerService::class)->fail($order, 'Stripe checkout creation failed.');
+            Log::warning('Stripe checkout could not be created.', [
+                'order_id' => $order->id,
+                'reason' => $exception->getMessage(),
+            ]);
+
+            return redirect()->route('marketplace.show', $website)
+                ->with('payment-error', 'Card payment could not be started. Please try again later.');
+        }
 
         $order->update(['stripe_checkout_session_id' => $session->id]);
         $order->paymentTransaction()->update(['gateway_order_id' => $session->id]);

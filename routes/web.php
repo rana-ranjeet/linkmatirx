@@ -12,14 +12,17 @@ use App\Http\Controllers\Admin\UserManagementController;
 use App\Http\Controllers\Admin\WriterManagementController;
 use App\Http\Controllers\Advertiser\CheckoutController;
 use App\Http\Controllers\Advertiser\WalletController;
+use App\Http\Controllers\Advertiser\ManualUpiPaymentController;
 use App\Http\Controllers\Advertiser\WebsiteFavoriteController;
 use App\Http\Controllers\BlogController;
 use App\Http\Controllers\ContactController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\HomeController;
+use App\Http\Controllers\IndustryPageController;
 use App\Http\Controllers\MarketplaceController;
 use App\Http\Controllers\OrderMessageController;
 use App\Http\Controllers\OrderArticleController;
+use App\Http\Controllers\OrderFinancialController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\PublicPageController;
 use App\Http\Controllers\Publisher\WebsiteController;
@@ -28,13 +31,29 @@ use App\Http\Controllers\Publisher\CustomQrCodeController;
 use App\Http\Controllers\Publisher\SupportController as PublisherSupportController;
 use App\Http\Controllers\Publisher\PaymentController as PublisherPaymentController;
 use App\Http\Controllers\PublisherQrCodeImageController;
+use App\Models\Website;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', HomeController::class)->name('home');
+foreach (array_keys(config('industries')) as $industrySlug) {
+    Route::get("/{$industrySlug}-link-building-sites", [IndustryPageController::class, 'show'])
+        ->defaults('slug', $industrySlug)
+        ->name("industries.{$industrySlug}");
+}
 Route::get('/marketplace', [MarketplaceController::class, 'index'])->name('marketplace.index');
 Route::get('/marketplace/{website}', [MarketplaceController::class, 'show'])->name('marketplace.show');
 Route::get('/publisher-qr-codes/{publisherQrCode}/image', [PublisherQrCodeImageController::class, 'show'])->name('publisher-qr-codes.image');
 Route::get('/services', PublicPageController::class)->defaults('page', 'services')->name('services');
+Route::get('/about-us', PublicPageController::class)->defaults('page', 'about')->name('about-us');
+Route::get('/link-marketplace', [MarketplaceController::class, 'index'])->name('link-marketplace');
+Route::get('/contact-us', [ContactController::class, 'create'])->name('contact-us');
+Route::get('/guest-post-service', PublicPageController::class)->defaults('page', 'guest-post')->name('guest-post-service');
+Route::get('/niche-edits', PublicPageController::class)->defaults('page', 'niche-edits')->name('niche-edits');
+Route::get('/pr-website', PublicPageController::class)->defaults('page', 'pr-website')->name('pr-website');
+Route::get('/pr-package', PublicPageController::class)->defaults('page', 'pr-package')->name('pr-package');
+Route::get('/seo-service', PublicPageController::class)->defaults('page', 'seo-service')->name('seo-service');
+Route::get('/app-development-service', PublicPageController::class)->defaults('page', 'app-development')->name('app-development-service');
+Route::get('/content-writing', PublicPageController::class)->defaults('page', 'content-writing')->name('content-writing');
 Route::get('/how-it-works', PublicPageController::class)->defaults('page', 'how-it-works')->name('how-it-works');
 Route::get('/pricing', PublicPageController::class)->defaults('page', 'pricing')->name('pricing');
 Route::get('/about', PublicPageController::class)->defaults('page', 'about')->name('about');
@@ -66,12 +85,17 @@ Route::middleware(['auth', 'active', 'verified', 'role:advertiser'])->prefix('ad
     Route::get('/favorites', [WebsiteFavoriteController::class, 'index'])->name('favorites.index');
     Route::post('/favorites/{website}', [WebsiteFavoriteController::class, 'store'])->name('favorites.store');
     Route::delete('/favorites/{website}', [WebsiteFavoriteController::class, 'destroy'])->name('favorites.destroy');
+    Route::get('/checkout/{website}', fn (Website $website) => redirect()->route('marketplace.show', $website))
+        ->name('checkout.start');
     Route::post('/checkout/{website}', [CheckoutController::class, 'store'])->name('checkout.store');
     Route::get('/orders/{order}/success', [CheckoutController::class, 'success'])->name('checkout.success');
     Route::get('/orders/{order}/cancel', [CheckoutController::class, 'cancel'])->name('checkout.cancel');
     Route::post('/orders/{order}/razorpay/verify', [CheckoutController::class, 'verifyRazorpayPayment'])
         ->middleware('throttle:10,1')
         ->name('checkout.razorpay.verify');
+    Route::post('/orders/{order}/manual-upi', [ManualUpiPaymentController::class, 'store'])
+        ->middleware('throttle:5,1')
+        ->name('checkout.manual-upi.store');
     Route::get('/orders/{order}/razorpay/checkout', [CheckoutController::class, 'razorpayCheckout'])
         ->name('checkout.razorpay');
     Route::get('/wallet', [WalletController::class, 'index'])->name('wallet.index');
@@ -90,10 +114,14 @@ Route::middleware(['auth', 'active', 'verified', 'role:advertiser'])->prefix('ad
 Route::middleware(['auth', 'active', 'verified', 'role:advertiser'])->prefix('advertiser')->name('advertiser.')->group(function () {
     Route::post('/orders/{order}/article/resubmit', [OrderArticleController::class, 'resubmit'])
         ->name('orders.article.resubmit');
+    Route::post('/orders/{order}/work/approve', [OrderFinancialController::class, 'approveWork'])->name('orders.work.approve');
+    Route::post('/orders/{order}/work/revision', [OrderFinancialController::class, 'requestRevision'])->name('orders.work.revision');
+    Route::post('/orders/{order}/dispute', [OrderFinancialController::class, 'raiseDispute'])->name('orders.dispute');
 });
 
 Route::middleware(['auth', 'active', 'verified', 'role:publisher'])->prefix('publisher')->name('publisher.')->group(function () {
     Route::post('/custom-qr-code', [CustomQrCodeController::class, 'store'])->name('qr-code.store');
+    Route::post('/orders/{order}/work/submit', [OrderFinancialController::class, 'submitWork'])->name('orders.work.submit');
     Route::delete('/custom-qr-code', [CustomQrCodeController::class, 'destroy'])->name('qr-code.destroy');
     Route::get('/custom-qr-code/image', [CustomQrCodeController::class, 'image'])->name('qr-code.image');
     Route::patch('/orders/{order}/article/{article}/review', [OrderArticleController::class, 'review'])
@@ -162,10 +190,13 @@ Route::middleware(['auth', 'active', 'verified', 'role:admin,super_admin'])->pre
     Route::get('/publisher-qr-codes/{publisherQrCode}/image', [PublisherQrCodeModerationController::class, 'image'])->name('publisher-qr-codes.image');
     Route::patch('/publisher-qr-codes/{publisherQrCode}', [PublisherQrCodeModerationController::class, 'update'])->name('publisher-qr-codes.update');
     Route::get('/payments', [PaymentManagementController::class, 'index'])->name('payments.index');
+    Route::get('/payments/manual-upi/{submission}/screenshot', [PaymentManagementController::class, 'manualPaymentScreenshot'])->name('payments.manual-upi.screenshot');
+    Route::patch('/payments/manual-upi/{submission}', [PaymentManagementController::class, 'reviewManualPayment'])->name('payments.manual-upi.review');
     Route::patch('/payments/payouts/{payout}', [PaymentManagementController::class, 'updatePayout'])->name('payments.payouts.update');
     Route::patch('/payments/orders/{order}/approve', [PaymentManagementController::class, 'approveOrder'])->name('payments.orders.approve');
     Route::patch('/payments/orders/{order}/retry', [PaymentManagementController::class, 'retryOrderPayout'])->name('payments.orders.retry');
     Route::post('/payments/orders/{order}/refund', [PaymentManagementController::class, 'refundOrder'])->name('payments.orders.refund');
+    Route::patch('/payments/orders/{order}/dispute', [PaymentManagementController::class, 'resolveDispute'])->name('payments.orders.dispute');
     Route::patch('/payments/publishers/{profile}/verify', [PaymentManagementController::class, 'verifyPublisherPayout'])->name('payments.publishers.verify');
     Route::patch('/payments/earnings/{earning}/complete', [PaymentManagementController::class, 'completeOrder'])->name('payments.earnings.complete');
     Route::get('/payment-settings', [PaymentSettingsController::class, 'edit'])->name('payments.settings.edit');

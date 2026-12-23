@@ -43,16 +43,10 @@ class PaymentController extends Controller
             'request_token' => ['required', 'uuid'],
             'currency' => ['required', 'string', 'size:3', Rule::in($summary->keys()->all())],
             'amount' => ['required', 'regex:/^\d{1,12}(?:\.\d{1,2})?$/'],
+            'upi_id' => ['required', 'string', 'regex:/^[A-Za-z0-9._-]{2,100}@[A-Za-z0-9.-]{2,100}$/'],
         ]);
         $amountCents = $this->toMinorUnits($validated['amount']);
         abort_if($amountCents < 1, 422, 'Enter a payout amount greater than zero.');
-
-        $profile = $publisher->publisherProfile;
-        if (! $profile?->payout_account_number || ! $profile->payout_ifsc_code || ! $profile->payout_account_holder_name) {
-            throw ValidationException::withMessages([
-                'payout_details' => 'Complete your bank details in Profile settings before requesting a manual payout.',
-            ]);
-        }
 
         DB::transaction(function () use ($publisher, $validated, $amountCents): void {
             User::query()->lockForUpdate()->findOrFail($publisher->id);
@@ -77,17 +71,23 @@ class PaymentController extends Controller
                 ]);
             }
 
-            $publisher->payoutRequests()->create([
+            $payout = $publisher->payoutRequests()->create([
                 'request_token' => $validated['request_token'],
                 'amount_cents' => $amountCents,
                 'currency' => strtoupper($validated['currency']),
                 'status' => 'pending',
-                'account_holder_name' => $publisher->publisherProfile->payout_account_holder_name,
-                'bank_name' => $publisher->publisherProfile->payout_bank_name,
-                'account_number' => $publisher->publisherProfile->payout_account_number,
-                'ifsc_code' => $publisher->publisherProfile->payout_ifsc_code,
-                'account_type' => $publisher->publisherProfile->payout_account_type,
+                'upi_id' => $validated['upi_id'],
             ]);
+            app(\App\Services\FinancialLedgerService::class)->record(
+                'publisher_withdrawal_requested',
+                'payout-'.$payout->id.'-requested',
+                $amountCents,
+                strtoupper($validated['currency']),
+                actor: $publisher,
+                publisherCents: $amountCents,
+                details: ['payout_request_id' => $payout->id],
+                publisher: $publisher,
+            );
         });
 
         return back()->with('status', 'Payout request submitted for admin review.');

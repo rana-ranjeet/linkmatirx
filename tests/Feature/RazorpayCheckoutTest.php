@@ -46,7 +46,8 @@ class RazorpayCheckoutTest extends TestCase
 
         $response->assertOk()
             ->assertViewIs('advertiser.razorpay-checkout')
-            ->assertSee('order_razorpay_123');
+            ->assertSee('order_razorpay_123')
+            ->assertSee('card: true');
 
         $order = Order::firstOrFail();
         $this->assertSame('order_razorpay_123', $order->razorpay_order_id);
@@ -56,6 +57,44 @@ class RazorpayCheckoutTest extends TestCase
             && $request['amount'] === 12500
             && $request['currency'] === 'INR'
             && $request->hasHeader('Authorization'));
+    }
+
+    public function test_razorpay_access_denied_returns_payment_error_instead_of_internal_server_error(): void
+    {
+        Http::fake([
+            'api.razorpay.com/v1/orders' => Http::response([
+                'error' => ['code' => 'BAD_REQUEST_ERROR', 'description' => 'Access Denied'],
+            ], 400),
+        ]);
+        [$buyer, $website] = $this->makeBuyerAndWebsite('INR');
+
+        $response = $this->actingAs($buyer)
+            ->post(route('advertiser.checkout.store', $website, false), [
+                'service' => 'guest_post',
+                'payment_gateway' => 'razorpay',
+                'placement_rules_accepted' => '1',
+            ]);
+
+        $response->assertRedirect(route('marketplace.show', $website))
+            ->assertSessionHas('payment-error', fn (string $message) => str_contains($message, 'Access Denied'));
+
+        $order = Order::firstOrFail();
+        $this->assertSame('payment_failed', $order->status);
+        $this->assertSame('failed', $order->payment_status);
+        $this->assertSame('failed', $order->paymentTransaction->status);
+    }
+
+    public function test_getting_checkout_url_redirects_to_listing_without_creating_an_order(): void
+    {
+        Http::fake();
+        [$buyer, $website] = $this->makeBuyerAndWebsite('INR');
+
+        $this->actingAs($buyer)
+            ->get(route('advertiser.checkout.start', $website, false))
+            ->assertRedirect(route('marketplace.show', $website));
+
+        Http::assertNothingSent();
+        $this->assertDatabaseCount('orders', 0);
     }
 
     public function test_payment_callback_checks_signature_and_captured_amount_before_marking_order_paid(): void

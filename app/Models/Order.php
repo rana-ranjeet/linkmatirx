@@ -38,6 +38,13 @@ class Order extends Model
         'refund_transaction_id',
         'refund_request_id',
         'refund_status',
+        'work_status',
+        'work_submitted_at',
+        'buyer_approved_at',
+        'release_at',
+        'dispute_status',
+        'dispute_reason',
+        'dispute_resolved_at',
     ];
 
     protected function casts(): array
@@ -45,6 +52,10 @@ class Order extends Model
         return [
             'paid_at' => 'datetime',
             'payout_completed_at' => 'datetime',
+            'work_submitted_at' => 'datetime',
+            'buyer_approved_at' => 'datetime',
+            'release_at' => 'datetime',
+            'dispute_resolved_at' => 'datetime',
         ];
     }
 
@@ -91,5 +102,15 @@ class Order extends Model
     public function histories(): HasMany
     {
         return $this->hasMany(OrderHistory::class);
+    }
+
+    public function manualPaymentSubmissions(): HasMany
+    {
+        return $this->hasMany(ManualPaymentSubmission::class);
+    }
+
+    public function financialLedgerEntries(): HasMany
+    {
+        return $this->hasMany(FinancialLedgerEntry::class);
     }
 }

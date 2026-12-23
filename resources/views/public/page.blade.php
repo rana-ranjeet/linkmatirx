@@ -16,6 +16,34 @@
                 @include('public.privacy-policy')
             @elseif ($slug === 'disclaimer')
                 @include('public.disclaimer')
+            @elseif (!empty($sections))
+                <div class="about-content-sections">
+                    @foreach ($sections as $section)
+                        <section class="about-content-section">
+                            <h2>{{ $section['title'] }}</h2>
+                            @foreach ($section['paragraphs'] ?? [] as $paragraph)
+                                <p class="about-content-copy">{{ $paragraph }}</p>
+                            @endforeach
+                            @if (!empty($section['cards']))
+                                <div class="service-feature-grid">
+                                    @foreach ($section['cards'] as $card)
+                                        <article class="service-feature-card">
+                                            <h3>{{ $card['title'] }}</h3>
+                                            <p>{{ $card['body'] }}</p>
+                                        </article>
+                                    @endforeach
+                                </div>
+                            @endif
+                            @if (!empty($section['links']))
+                                <ul class="service-includes about-content-links">
+                                    @foreach ($section['links'] as $link)
+                                        <li><a href="{{ route($link['route']) }}">{{ $link['label'] }}</a></li>
+                                    @endforeach
+                                </ul>
+                            @endif
+                        </section>
+                    @endforeach
+                </div>
             @elseif ($cards)
                 <div class="steps-grid info-card-grid">
                     @foreach ($cards as $card)

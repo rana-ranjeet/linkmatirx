@@ -23,6 +23,7 @@ class PublisherPayoutRequest extends Model
         'account_number',
         'ifsc_code',
         'account_type',
+        'upi_id',
     ];
 
     protected function casts(): array
@@ -32,6 +33,7 @@ class PublisherPayoutRequest extends Model
             'paid_at' => 'datetime',
             'account_holder_name' => 'encrypted',
             'account_number' => 'encrypted',
+            'upi_id' => 'encrypted',
         ];
     }
 

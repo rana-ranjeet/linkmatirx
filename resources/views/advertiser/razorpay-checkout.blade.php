@@ -38,6 +38,12 @@
                     email: @json(auth()->user()->email),
                 },
                 theme: { color: '#087e79' },
+                method: {
+                    card: true,
+                    upi: true,
+                    netbanking: true,
+                    wallet: true,
+                },
                 handler: async (payment) => {
                     checkoutButton.disabled = true;
                     try {

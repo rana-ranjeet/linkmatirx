@@ -59,7 +59,7 @@
                         <div><dt>Website</dt><dd>{{ $order->website->domain }}</dd></div>
                         <div><dt>Service</dt><dd>{{ str($order->service)->replace('_', ' ')->headline() }}</dd></div>
                         <div><dt>Status</dt><dd>{{ str($order->status)->headline() }}</dd></div>
-                        <div><dt>Placed</dt><dd>{{ $order->created_at->format('M j, Y') }}</dd></div>
+                        <div><dt>Placed</dt><dd><time data-local-time data-local-date datetime="{{ $order->created_at->toIso8601String() }}">{{ $order->created_at->format('M j, Y') }} UTC</time></dd></div>
                         @if ($order->destination_url)
                             <div><dt>Target URL</dt><dd class="order-target-url">{{ $order->destination_url }}</dd></div>
                         @endif
@@ -83,6 +83,69 @@
                         <p class="eyebrow">Payment</p>
                         <p>Your payment is awaiting confirmation.</p>
                         <a class="btn btn-primary" href="{{ route('advertiser.checkout.razorpay', $order) }}">Continue Razorpay checkout</a>
+                    </article>
+                @endif
+                @if (! $isPublisher && $order->paymentTransaction?->gateway === 'manual_upi' && $order->paymentTransaction->status === 'pending')
+                    <article class="order-detail-card">
+                        <p class="eyebrow">Manual UPI payment</p>
+                        <p>Pay {{ $order->currency }} {{ number_format($order->amount_cents / 100, 2) }} to <strong>{{ $order->paymentTransaction->manual_upi_id }}</strong>. The order stays pending until an administrator verifies the bank credit.</p>
+                        @if ($order->paymentTransaction->manual_upi_payee_name)<p>Payee: {{ $order->paymentTransaction->manual_upi_payee_name }}</p>@endif
+                        @if ($manualPaymentSubmission?->status === 'pending')
+                            <p>Proof submitted with UTR <strong>{{ $manualPaymentSubmission->utr }}</strong>; awaiting admin verification.</p>
+                        @else
+                            @if ($manualPaymentSubmission?->status === 'rejected')
+                                <div class="alert alert-warning">Payment proof rejected: {{ $manualPaymentSubmission->rejection_reason }} Submit corrected proof after checking the UTR.</div>
+                            @endif
+                            <form method="POST" action="{{ route('advertiser.checkout.manual-upi.store', $order) }}" enctype="multipart/form-data" class="form-stack">
+                                @csrf
+                                <label class="form-label" for="order-manual-upi-utr">UTR / transaction ID</label>
+                                <input class="form-control" id="order-manual-upi-utr" name="utr" maxlength="64" required>
+                                <label class="form-label" for="order-manual-upi-screenshot">Payment screenshot</label>
+                                <input class="form-control" id="order-manual-upi-screenshot" name="screenshot" type="file" accept="image/jpeg,image/png,image/webp" required>
+                                <button class="btn btn-primary" type="submit">Submit payment proof</button>
+                            </form>
+                        @endif
+                    </article>
+                @endif
+                @if ($order->paymentTransaction?->gateway === 'manual_upi' && $order->paymentTransaction->status === 'successful')
+                    <article class="order-detail-card">
+                        <p class="eyebrow">Work approval &amp; escrow</p>
+                        <p>Work status: {{ str($order->work_status)->replace('_', ' ')->headline() }}</p>
+                        @if ($order->dispute_status === 'open')
+                            <div class="alert alert-warning">A dispute is open. Publisher funds remain held while admin reviews it.</div>
+                        @elseif ($order->release_at && $order->work_status === 'buyer_approved')
+                            <p>Funds release <time data-local-time datetime="{{ $order->release_at->toIso8601String() }}">{{ $order->release_at->format('M j, Y H:i') }} UTC</time>.</p>
+                            @if ($isPublisher)<p data-release-countdown data-release-at="{{ $order->release_at->toIso8601String() }}"></p>@endif
+                        @endif
+                        @if ($isPublisher && in_array($order->work_status, ['pending', 'revision_requested'], true) && $order->dispute_status === 'none')
+                            <form method="POST" action="{{ route('publisher.orders.work.submit', $order) }}">
+                                @csrf
+                                <button class="btn btn-primary" type="submit">Mark work submitted</button>
+                            </form>
+                        @elseif (! $isPublisher && $order->work_status === 'submitted' && $order->dispute_status === 'none')
+                            <form method="POST" action="{{ route('advertiser.orders.work.approve', $order) }}" class="mb-2">
+                                @csrf<button class="btn btn-primary" type="submit">Approve work</button>
+                            </form>
+                            <form method="POST" action="{{ route('advertiser.orders.work.revision', $order) }}" class="form-stack mb-2">
+                                @csrf
+                                <label class="form-label" for="work-revision-reason">Revision request</label>
+                                <textarea class="form-control" id="work-revision-reason" name="reason" maxlength="2000" required></textarea>
+                                <button class="btn btn-outline-primary" type="submit">Request revision</button>
+                            </form>
+                            <form method="POST" action="{{ route('advertiser.orders.dispute', $order) }}" class="form-stack">
+                                @csrf
+                                <label class="form-label" for="work-dispute-reason">Dispute reason</label>
+                                <textarea class="form-control" id="work-dispute-reason" name="reason" maxlength="2000" required></textarea>
+                                <button class="btn btn-outline-danger" type="submit">Raise a dispute</button>
+                            </form>
+                        @elseif (! $isPublisher && $order->work_status === 'buyer_approved' && $order->dispute_status === 'none')
+                            <form method="POST" action="{{ route('advertiser.orders.dispute', $order) }}" class="form-stack">
+                                @csrf
+                                <label class="form-label" for="approved-work-dispute-reason">Dispute reason</label>
+                                <textarea class="form-control" id="approved-work-dispute-reason" name="reason" maxlength="2000" required></textarea>
+                                <button class="btn btn-outline-danger" type="submit">Raise a dispute during holding period</button>
+                            </form>
+                        @endif
                     </article>
                 @endif
                 <article class="order-detail-card order-contact-card">
@@ -215,6 +278,22 @@
 
     <script>
         (() => {
+            const countdown = document.querySelector('[data-release-countdown]');
+            if (countdown) {
+                const updateCountdown = () => {
+                    const milliseconds = new Date(countdown.dataset.releaseAt).getTime() - Date.now();
+                    if (milliseconds <= 0) {
+                        countdown.textContent = 'Release is due and will be processed automatically.';
+                        return;
+                    }
+                    const hours = Math.floor(milliseconds / 3600000);
+                    const minutes = Math.floor((milliseconds % 3600000) / 60000);
+                    const seconds = Math.floor((milliseconds % 60000) / 1000);
+                    countdown.textContent = `Release countdown: ${hours}h ${minutes}m ${seconds}s`;
+                };
+                updateCountdown();
+                window.setInterval(updateCountdown, 1000);
+            }
             document.querySelectorAll('[data-article-editor]').forEach((editor) => {
                 const form = editor.closest('form');
                 const content = form.querySelector('[data-article-content]');

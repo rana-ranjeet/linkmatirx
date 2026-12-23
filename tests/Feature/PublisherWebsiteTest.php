@@ -211,7 +211,7 @@ class PublisherWebsiteTest extends TestCase
                 'article_writing_price' => '80.00',
                 'guest_post_price' => '200.00',
                 'grey_niches' => [
-                    'casino' => ['enabled' => '1', 'price' => '450.00'],
+                    'gaming' => ['enabled' => '1', 'price' => '450.00'],
                     'cbd' => ['enabled' => '0', 'price' => '325.00'],
                 ],
                 'sample_post_urls' => ['https://manual.example/one', 'https://manual.example/two'],
@@ -227,8 +227,8 @@ class PublisherWebsiteTest extends TestCase
         $this->assertSame(15000, $website->organic_traffic);
         $this->assertSame(8000, $website->article_writing_price_cents);
         $this->assertTrue($website->writing_included_in_guest_post_price);
-        $this->assertSame(45000, $website->grey_niche_pricing['casino']['price_cents']);
-        $this->assertTrue($website->grey_niche_pricing['casino']['enabled']);
+        $this->assertSame(45000, $website->grey_niche_pricing['gaming']['price_cents']);
+        $this->assertTrue($website->grey_niche_pricing['gaming']['enabled']);
         $this->assertSame(32500, $website->grey_niche_pricing['cbd']['price_cents']);
         $this->assertFalse($website->grey_niche_pricing['cbd']['enabled']);
         $this->assertSame(['https://manual.example/one', 'https://manual.example/two'], $website->sample_post_urls);
@@ -399,7 +399,7 @@ class PublisherWebsiteTest extends TestCase
             'delivery_days' => 4,
             'sample_post_urls' => ['https://customer-details.example/article'],
             'grey_niche_pricing' => [
-                'casino' => ['enabled' => true, 'price_cents' => 77700],
+                'gaming' => ['enabled' => true, 'price_cents' => 77700],
                 'cbd' => ['enabled' => false, 'price_cents' => 88800],
             ],
         ]);
@@ -409,7 +409,7 @@ class PublisherWebsiteTest extends TestCase
             ->assertDontSee('Publishing')
             ->assertDontSee('Books, Culture')
             ->assertDontSee('Accepted categories')
-            ->assertSee('Casino / Betting')
+            ->assertSee('gaming / Betting')
             ->assertSee('777.00')
             ->assertDontSee('888.00')
             ->assertSee('https://customer-details.example/article');

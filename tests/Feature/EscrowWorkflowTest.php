@@ -227,7 +227,7 @@ class EscrowWorkflowTest extends TestCase
         $this->actingAs($admin)
             ->get(route('admin.payments.index'))
             ->assertOk()
-            ->assertSee('Escrow balance')
+            ->assertSee('escrow held')
             ->assertSee('payout account verification')
             ->assertSee('Ending 6789')
             ->assertDontSee('1234567890126789')
@@ -261,6 +261,7 @@ class EscrowWorkflowTest extends TestCase
         ]);
         PaymentSetting::current()->update([
             'commission_percent' => 10,
+            'publisher_allocation_percent' => 90,
             'automatic_transfers_enabled' => true,
         ]);
         $transaction = app(PaymentLedgerService::class)->createPending($order, 'razorpay');

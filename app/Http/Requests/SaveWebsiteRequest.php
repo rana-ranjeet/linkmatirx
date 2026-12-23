@@ -102,7 +102,7 @@ class SaveWebsiteRequest extends FormRequest
             'guest_post_price' => ['nullable', ...($isDraft ? [] : ['required_without:link_insertion_price']), 'decimal:0,2', 'min:0.01', 'max:1000000'],
             'link_insertion_price' => ['nullable', ...($isDraft ? [] : ['required_without:guest_post_price']), 'decimal:0,2', 'min:0.01', 'max:1000000'],
             'article_writing_price' => ['nullable', 'decimal:0,2', 'min:0', 'max:1000000'],
-            'grey_niches' => ['nullable', 'array:casino,cbd,forex,crypto,loan,dating'],
+            'grey_niches' => ['nullable', 'array:gaming,cbd,forex,crypto,loan,dating'],
             'grey_niches.*' => ['required', 'array:enabled,price'],
             'grey_niches.*.enabled' => ['required', 'boolean'],
             'grey_niches.*.price' => ['nullable', 'decimal:0,2', 'min:0.01', 'max:1000000'],

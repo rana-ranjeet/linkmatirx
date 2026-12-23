@@ -2,7 +2,10 @@
     $seoMetrics = $website->seo_metrics ?? [];
     $authorityScore = data_get($seoMetrics, 'semrush.metrics.authority_score');
     $domainAuthority = $website->domain_authority ?? data_get($seoMetrics, 'moz.metrics.domain_authority');
+    $pageAuthority = data_get($seoMetrics, 'moz.metrics.page_authority');
+    $spamScore = $website->spam_score ?? data_get($seoMetrics, 'moz.metrics.spam_score');
     $domainRating = $website->domain_rating ?? data_get($seoMetrics, 'ahrefs.metrics.domain_rating');
+    $urlRating = data_get($seoMetrics, 'ahrefs.metrics.url_rating');
     $ahrefsTraffic = $website->organic_traffic;
     $semrushTraffic = data_get($seoMetrics, 'semrush.metrics.organic_traffic');
     $countryRows = data_get($seoMetrics, 'similarweb.metrics.country_wise_traffic', []);
@@ -83,9 +86,11 @@
         </div>
     </td>
     @foreach ([
-        ['value' => $authorityScore, 'class' => 'home-listing-score-semrush'],
         ['value' => $domainAuthority, 'class' => 'home-listing-score-moz'],
+        ['value' => $pageAuthority, 'class' => 'home-listing-score-moz'],
+        ['value' => $spamScore, 'class' => 'home-listing-score-spam'],
         ['value' => $domainRating, 'class' => 'home-listing-score-ahrefs'],
+        ['value' => $urlRating, 'class' => 'home-listing-score-ahrefs'],
     ] as $score)
         <td class="home-listing-score-cell">
             @if (is_numeric($score['value']))
@@ -99,7 +104,6 @@
         </td>
     @endforeach
     <td class="home-listing-traffic"><strong>{{ is_numeric($ahrefsTraffic) ? number_format((float) $ahrefsTraffic) : '—' }}</strong></td>
-    <td class="home-listing-traffic"><strong>{{ is_numeric($semrushTraffic) ? number_format((float) $semrushTraffic) : '—' }}</strong></td>
     <td class="home-listing-country-cell">
         @forelse ($countryTraffic as $country)
             @php($flag = mb_chr(127397 + ord($country['code'][0])).mb_chr(127397 + ord($country['code'][1])))
@@ -114,15 +118,24 @@
             <span class="home-listing-delivery">{{ $website->delivery_days }} Days</span>
         @endif
     </td>
+    <td class="home-listing-accepted">
+        @foreach ((array) ($website->accepted_categories ?? []) as $category)
+            @if (is_string($category))
+                <span class="home-listing-content-badge">{{ str($category)->replace('_', ' ')->headline() }}</span>
+            @endif
+        @endforeach
+        @if (empty($website->accepted_categories))
+            <span class="home-listing-content-badge">General</span>
+        @endif
+    </td>
     <td class="home-listing-price">
         @if ($listingPrice !== null)
-            <strong>{{ $website->currency }} {{ number_format($listingPrice / 100, 2) }}</strong>
+            <strong>{{ str_replace(' ', '', $website->currency) }}{{ number_format($listingPrice / 100, 0) }}</strong>
         @else
-            <span class="home-listing-unavailable">Price on details</span>
+            <span class="home-listing-unavailable">—</span>
         @endif
     </td>
     <td class="home-listing-actions">
-        <a class="home-listing-button" href="{{ route('marketplace.show', $website) }}">View Details</a>
         <a class="home-listing-button" href="{{ route('marketplace.show', $website) }}#checkout-service">Buy Now</a>
     </td>
 </tr>

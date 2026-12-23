@@ -1,6 +1,15 @@
 const navToggle = document.querySelector('[data-nav-toggle]');
 const navMenu = document.querySelector('[data-nav-menu]');
 
+document.querySelectorAll('[data-local-time]').forEach((element) => {
+    const instant = new Date(element.dateTime);
+    if (Number.isNaN(instant.getTime())) return;
+
+    const options = { dateStyle: 'medium' };
+    if (!element.hasAttribute('data-local-date')) options.timeStyle = 'short';
+    element.textContent = new Intl.DateTimeFormat(undefined, options).format(instant);
+});
+
 const closeNavigation = ({ closeMenu = false } = {}) => {
     document.querySelectorAll('.nav-dropdown.is-open').forEach((dropdown) => {
         dropdown.classList.remove('is-open');
@@ -54,6 +63,15 @@ document.addEventListener('keydown', (event) => {
             hadOpenDropdown.querySelector('[data-dropdown-toggle]')?.focus();
         }
     }
+});
+
+document.querySelectorAll('[data-pill-direction]').forEach((button) => {
+    button.addEventListener('click', () => {
+        const row = button.closest('.pill-carousel')?.querySelector('[data-pill-row]');
+        if (!(row instanceof HTMLElement)) return;
+        const direction = button.getAttribute('data-pill-direction') === 'left' ? -1 : 1;
+        row.scrollBy({ left: direction * 280, behavior: 'smooth' });
+    });
 });
 
 navMenu?.querySelectorAll('a').forEach((link) => {

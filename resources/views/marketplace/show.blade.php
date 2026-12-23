@@ -1,6 +1,6 @@
 @extends('layouts.site')
 
-@php($greyNicheLabels = ['casino' => 'Casino / Betting', 'cbd' => 'CBD', 'forex' => 'Forex', 'crypto' => 'Crypto', 'loan' => 'Loan', 'dating' => 'Dating / Escort'])
+@php($greyNicheLabels = ['gaming' => 'gaming / Betting', 'cbd' => 'CBD', 'forex' => 'Forex', 'crypto' => 'Crypto', 'loan' => 'Loan', 'dating' => 'Dating / Escort'])
 @php($enabledGreyNiches = collect($website->grey_niche_pricing ?? [])->filter(fn ($niche) => ($niche['enabled'] ?? false) && isset($niche['price_cents'])))
 @php($hasGuestPost = $website->guest_post_enabled && $website->guest_post_price_cents !== null)
 @php($hasLinkInsertion = $website->link_insertion_enabled && $website->link_insertion_price_cents !== null)
@@ -93,6 +93,9 @@
                 @auth
                     @if (auth()->user()->role === \App\Enums\UserRole::Advertiser)
                         @if ($hasOrderableService)
+                            @if (session('payment-error'))
+                                <div class="alert alert-danger mt-3" role="alert">{{ session('payment-error') }}</div>
+                            @endif
                             <form method="POST" action="{{ route('advertiser.checkout.store', $website) }}" class="mt-3" enctype="multipart/form-data" data-guest-post-checkout>
                                 @csrf
                                 <label for="checkout-project-name">Project name <span class="optional-label">optional</span></label>
@@ -183,8 +186,9 @@
                                 @if (strtoupper($website->currency) === 'INR')
                                     <label for="checkout-gateway" class="mt-3">Payment method</label>
                                     <select id="checkout-gateway" name="payment_gateway" class="form-control" required>
-                                        <option value="razorpay">Razorpay</option>
-                                        <option value="stripe">Stripe</option>
+                                        <option value="manual_upi">Manual UPI (admin verification required)</option>
+                                        <option value="razorpay">Razorpay (Card, UPI, wallet)</option>
+                                        <option value="stripe">Credit or debit card (Stripe)</option>
                                     </select>
                                     <div class="form-check mt-2">
                                         <input class="form-check-input" id="use-wallet" type="checkbox" name="use_wallet" value="1">

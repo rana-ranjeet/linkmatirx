@@ -122,18 +122,18 @@ class BuyerArticleSubmissionTest extends TestCase
         [$buyer, , $website] = $this->makeBuyerPublisherAndWebsite();
         $website->update([
             'grey_niche_pricing' => [
-                'casino' => ['enabled' => true, 'price_cents' => 18500],
+                'gaming' => ['enabled' => true, 'price_cents' => 18500],
             ],
         ]);
 
         $this->actingAs($buyer)
             ->post(route('advertiser.checkout.store', $website, false), [
-                'service' => 'grey_casino',
+                'service' => 'grey_gaming',
                 'payment_gateway' => 'razorpay',
             ])
             ->assertOk();
 
-        $this->assertSame('grey_casino', Order::firstOrFail()->service);
+        $this->assertSame('grey_gaming', Order::firstOrFail()->service);
         $this->assertSame(18500, Order::firstOrFail()->amount_cents);
     }
 
@@ -142,13 +142,13 @@ class BuyerArticleSubmissionTest extends TestCase
         [$buyer, , $website] = $this->makeBuyerPublisherAndWebsite();
         $website->update([
             'grey_niche_pricing' => [
-                'casino' => ['enabled' => false, 'price_cents' => 18500],
+                'gaming' => ['enabled' => false, 'price_cents' => 18500],
             ],
         ]);
 
         $this->actingAs($buyer)
             ->postJson(route('advertiser.checkout.store', $website, false), [
-                'service' => 'grey_casino',
+                'service' => 'grey_gaming',
                 'payment_gateway' => 'razorpay',
             ])
             ->assertUnprocessable()
