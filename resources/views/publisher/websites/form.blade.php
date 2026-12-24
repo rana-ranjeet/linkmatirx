@@ -5,12 +5,24 @@
     $formRoutePrefix = $formRoutePrefix ?? 'publisher.websites';
     $seoProviders = [
         'semrush' => ['name' => 'SEMrush', 'metrics' => ['authority_score' => 'Authority Score', 'organic_traffic' => 'Organic Traffic', 'paid_traffic' => 'Paid Traffic', 'organic_keywords' => 'Organic Keywords', 'backlinks' => 'Backlinks']],
-        'ahrefs' => ['name' => 'Ahrefs', 'metrics' => ['domain_rating' => 'Domain Rating (DR)', 'url_rating' => 'URL Rating (UR)', 'referring_domains' => 'Referring Domains', 'total_backlinks' => 'Total Backlinks', 'new_backlinks' => 'New Backlinks', 'lost_backlinks' => 'Lost Backlinks']],
+        'ahrefs' => ['name' => 'Ahrefs', 'metrics' => ['domain_rating' => 'Domain Rating (DR)', 'url_rating' => 'URL Rating (UR)', 'organic_traffic' => 'Organic Traffic', 'organic_keywords' => 'Organic Keywords', 'referring_domains' => 'Referring Domains', 'total_backlinks' => 'Total Backlinks', 'new_backlinks' => 'New Backlinks', 'lost_backlinks' => 'Lost Backlinks', 'top_countries' => 'Top Countries']],
         'similarweb' => ['name' => 'Similarweb', 'metrics' => ['monthly_visits' => 'Monthly Visits', 'total_website_traffic' => 'Total Website Traffic', 'bounce_rate' => 'Bounce Rate', 'pages_per_visit' => 'Pages Per Visit', 'average_visit_duration' => 'Average Visit Duration', 'traffic_sources' => 'Traffic Sources', 'country_wise_traffic' => 'Country-wise Traffic']],
         'moz' => ['name' => 'Moz', 'metrics' => ['domain_authority' => 'Domain Authority (DA)', 'page_authority' => 'Page Authority (PA)', 'spam_score' => 'Spam Score', 'linking_root_domains' => 'Linking Root Domains']],
         'majestic' => ['name' => 'Majestic', 'metrics' => ['trust_flow' => 'Trust Flow (TF)', 'citation_flow' => 'Citation Flow (CF)', 'topical_trust_flow' => 'Topical Trust Flow', 'external_backlinks' => 'External Backlinks', 'referring_domains' => 'Referring Domains']],
     ];
     $seoData = $website->seo_metrics ?? [];
+    $initialCountries = data_get($seoData, 'ahrefs.metrics.top_countries', []);
+    $seoFieldSources = [
+        'domain_authority' => 'Moz',
+        'page_authority' => 'Moz',
+        'domain_rating' => 'Ahrefs',
+        'url_rating' => 'Ahrefs',
+        'spam_score' => 'Moz',
+        'organic_traffic' => 'Ahrefs',
+        'backlinks' => 'Ahrefs',
+        'referring_domains' => 'Ahrefs',
+        'organic_keywords' => 'Ahrefs',
+    ];
     $coreSeoMetrics = [
         'DR' => $seoData['ahrefs']['metrics']['domain_rating'] ?? null,
         'DA' => $seoData['moz']['metrics']['domain_authority'] ?? null,
@@ -67,6 +79,12 @@
                             <input class="form-control" id="domain" name="domain" type="text" value="{{ old('domain', $website->domain) }}" placeholder="https://example.com" required autocomplete="url">
                             <small class="form-hint">A homepage URL or domain is fine; page paths are not accepted.</small>
                             @error('domain')<p class="field-error">{{ $message }}</p>@enderror
+                            @unless ($isEditing)
+                                <div class="mt-2">
+                                    <button class="btn btn-outline-primary" type="button" data-check-fetch data-check-url="{{ route('publisher.websites.seo.check') }}" data-status-url-template="{{ route('publisher.websites.seo.status', '__FETCH_UUID__') }}"><span data-fetch-label>Check &amp; Fetch Metrics</span><span class="verification-spinner" data-fetch-spinner hidden aria-hidden="true"></span></button>
+                                    <p class="form-hint mt-2" data-seo-fetch-status role="status" aria-live="polite">Enter a website URL to check whether it is listed and fetch available Moz and Ahrefs metrics.</p>
+                                </div>
+                            @endunless
                         </div>
                         <div class="listing-field">
                             <label class="form-label" for="category_id">Website Category</label>
@@ -100,16 +118,30 @@
                 </section>
 
                 <section class="listing-section" aria-labelledby="listing-seo-heading">
-                    <div class="listing-section-heading"><span>02</span><div><h2 id="listing-seo-heading">SEO Metrics</h2><p>Enter current metrics manually. You can refresh provider analysis separately at any time.</p></div></div>
+                    <div class="listing-section-heading"><span>02</span><div><h2 id="listing-seo-heading">SEO Metrics</h2><p>Fetch available provider metrics automatically or edit them manually.</p></div></div>
                     <div class="listing-grid">
-                        @foreach (['domain_authority' => ['DA', $website->domain_authority], 'domain_rating' => ['DR', $website->domain_rating], 'spam_score' => ['Spam Score (SS)', $website->spam_score], 'organic_traffic' => ['Ahrefs Traffic', $website->organic_traffic]] as $metric => [$label, $savedValue])
+                        @foreach ([
+                            'domain_authority' => ['Domain Authority (DA)', $website->domain_authority, 100],
+                            'page_authority' => ['Page Authority (PA)', $website->page_authority, 100],
+                            'domain_rating' => ['Domain Rating (DR)', $website->domain_rating, 100],
+                            'url_rating' => ['URL Rating (UR)', $website->url_rating, 100],
+                            'spam_score' => ['Spam Score', $website->spam_score, 100],
+                            'organic_traffic' => ['Organic Traffic', $website->organic_traffic, 4294967295],
+                            'backlinks' => ['Backlinks', $website->backlinks, 9223372036854775807],
+                            'referring_domains' => ['Referring Domains', $website->referring_domains, 4294967295],
+                            'organic_keywords' => ['Organic Keywords', $website->organic_keywords, 4294967295],
+                        ] as $metric => [$label, $savedValue, $max])
                             <div class="listing-field">
                                 <label class="form-label" for="{{ $metric }}">{{ $label }}</label>
-                                <input class="form-control" id="{{ $metric }}" name="{{ $metric }}" type="number" min="0" max="{{ $metric === 'organic_traffic' ? 4294967295 : 100 }}" step="1" value="{{ old($metric, $savedValue) }}">
+                                <input class="form-control" id="{{ $metric }}" name="{{ $metric }}" type="number" min="0" max="{{ $max }}" step="1" value="{{ old($metric, $savedValue) }}" data-seo-input="{{ $metric }}">
+                                @php($sourceProvider = $seoFieldSources[$metric])
+                                @php($hasFetchedSource = data_get($website->seo_metric_sources, $metric) === 'api')
+                                <small class="form-hint" data-seo-source="{{ $metric }}">{{ $hasFetchedSource ? 'Source: '.$sourceProvider.' · fetched '.($website->metrics_updated_at?->format('Y-m-d H:i T') ?? 'date unavailable') : ($savedValue !== null ? 'Manual value' : 'No provider value fetched yet') }}</small>
                                 @error($metric)<p class="field-error">{{ $message }}</p>@enderror
                             </div>
                         @endforeach
                         <div class="listing-field"><label class="form-label" for="monthly_visitors">Monthly visitors <span class="optional-label">optional</span></label><input class="form-control" id="monthly_visitors" name="monthly_visitors" type="number" min="0" max="4294967295" step="1" value="{{ old('monthly_visitors', $website->monthly_visitors) }}">@error('monthly_visitors')<p class="field-error">{{ $message }}</p>@enderror</div>
+                        <div class="listing-field listing-field-wide"><strong>Ahrefs top countries</strong><p class="form-hint mb-0" data-top-countries>{{ $initialCountries !== [] ? json_encode($initialCountries, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE) : 'Not fetched yet' }}</p><small class="form-hint" data-top-countries-source>{{ data_get($website->seo_metric_sources, 'top_countries') === 'api' ? 'Source: Ahrefs · fetched '.($website->metrics_updated_at?->format('Y-m-d H:i T') ?? 'date unavailable') : '' }}</small></div>
                     </div>
                 </section>
 
@@ -192,7 +224,8 @@
                     <button class="btn btn-primary" type="submit" name="action" value="submit">{{ $isEditing ? 'Submit for Approval' : 'Submit for Approval' }}</button>
                 </div>
             </form>
-            <section class="profile-section seo-analysis-panel" id="seo-analysis" aria-labelledby="seo-analysis-heading">
+            @php($currentSeoFetch = $currentSeoFetch ?? null)
+            <section class="profile-section seo-analysis-panel" id="seo-analysis" aria-labelledby="seo-analysis-heading" @if ($currentSeoFetch && in_array($currentSeoFetch->status, ['pending', 'analyzing'], true)) data-current-fetch-id="{{ $currentSeoFetch->uuid }}" data-current-fetch-url="{{ route($formRoutePrefix.'.seo.status', $currentSeoFetch->uuid) }}" @endif>
                 <div class="publisher-heading seo-analysis-heading">
                     <div>
                         <p class="eyebrow">Website analytics</p>
@@ -209,9 +242,9 @@
                 <div class="seo-analysis-meta">
                     <span>Analysis status</span>
                     @php($analysisStatus = $website->seo_analysis_status ?? 'pending')
-                    <span class="status-badge status-{{ $analysisStatus }}">{{ str($analysisStatus)->replace('_', ' ')->headline() }}</span>
+                    <span class="status-badge status-{{ $analysisStatus }}" data-seo-analysis-status>{{ str($analysisStatus)->replace('_', ' ')->headline() }}</span>
                     <span>Last updated</span>
-                    <strong>{{ $website->seo_analyzed_at?->format('Y-m-d H:i T') ?? 'Never' }}</strong>
+                    <strong data-seo-fetched-at>{{ $website->seo_analyzed_at?->format('Y-m-d H:i T') ?? 'Never' }}</strong>
                 </div>
                 @if (! $isEditing)
                     <p class="form-hint">Submit this website to automatically start its first analysis.</p>
@@ -227,18 +260,18 @@
                 <div class="seo-provider-grid">
                     @foreach ($seoProviders as $providerKey => $provider)
                         @php($providerData = $seoData[$providerKey] ?? [])
-                        @php($providerStatus = $providerData['status'] ?? ($isEditing ? 'pending' : 'pending'))
-                        <article class="seo-provider-card">
+                        @php($providerStatus = $providerData['status'] ?? ($providerKey === 'moz' ? 'not_configured' : 'pending'))
+                        <article class="seo-provider-card" data-provider-card="{{ $providerKey }}">
                             <div class="seo-provider-title">
                                 <h3>{{ $provider['name'] }}</h3>
-                                <span class="status-badge status-{{ $providerStatus }}">{{ str($providerStatus)->replace('_', ' ')->headline() }}</span>
+                                <span class="status-badge status-{{ $providerStatus }}" data-provider-status>{{ str($providerStatus)->replace('_', ' ')->headline() }}</span>
                             </div>
                             <dl class="seo-provider-metrics">
                                 @foreach ($provider['metrics'] as $metricKey => $label)
                                     @php($metricValue = $providerData['metrics'][$metricKey] ?? null)
                                     <div>
                                         <dt>{{ $label }}</dt>
-                                        <dd>
+                                        <dd data-provider-metric="{{ $metricKey }}">
                                             @if (is_array($metricValue))
                                                 {{ $metricValue !== [] ? json_encode($metricValue, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE) : 'N/A' }}
                                             @elseif ($metricValue !== null)
@@ -251,9 +284,11 @@
                                 @endforeach
                             </dl>
                             @if (! empty($providerData['message']))
-                                <p class="seo-provider-message">{{ $providerData['message'] }}</p>
+                                <p class="seo-provider-message" data-provider-message>{{ $providerData['message'] }}</p>
                             @elseif (! $isEditing)
-                                <p class="seo-provider-message">Analysis starts after website submission.</p>
+                                <p class="seo-provider-message" data-provider-message>Analysis starts after website submission.</p>
+                            @else
+                                <p class="seo-provider-message" data-provider-message></p>
                             @endif
                         </article>
                     @endforeach
@@ -385,6 +420,140 @@
                 syncUrlRows();
             });
             syncUrlRows();
+
+            const fetchButton = form.querySelector('[data-check-fetch]');
+            const fetchStatus = form.querySelector('[data-seo-fetch-status]');
+            const analysisPanel = document.querySelector('#seo-analysis');
+            const statusText = (message) => {
+                if (fetchStatus) fetchStatus.textContent = message;
+            };
+            const applyFetch = (payload) => {
+                const metrics = payload.metrics ?? {};
+                const sources = metrics.sources ?? {};
+                const fetchedAt = payload.fetched_at ? new Date(payload.fetched_at) : null;
+                const fetchedLabel = fetchedAt && !Number.isNaN(fetchedAt.valueOf())
+                    ? fetchedAt.toLocaleString()
+                    : 'time unavailable';
+
+                form.querySelectorAll('[data-seo-input]').forEach((input) => {
+                    const key = input.dataset.seoInput;
+                    const value = metrics[key];
+                    const source = sources[key];
+                    const sourceLabel = form.querySelector(`[data-seo-source="${key}"]`);
+                    if (value !== null && value !== undefined) {
+                        if (input.value === '') input.value = String(value);
+                        if (sourceLabel) {
+                            sourceLabel.textContent = `Source: ${source ?? 'SEO provider'} · fetched ${fetchedLabel}${input.value === String(value) ? '' : ' · manual value preserved'}`;
+                        }
+                    } else if (sourceLabel) {
+                        sourceLabel.textContent = 'Provider returned no value; manual entry is available.';
+                    }
+                });
+
+                const countries = form.querySelector('[data-top-countries]');
+                if (countries && Array.isArray(metrics.top_countries) && metrics.top_countries.length > 0) {
+                    countries.textContent = JSON.stringify(metrics.top_countries);
+                    const countrySource = form.querySelector('[data-top-countries-source]');
+                    if (countrySource) countrySource.textContent = `Source: ${sources.top_countries ?? 'Ahrefs'} · fetched ${fetchedLabel}`;
+                }
+
+                Object.entries(payload.providers ?? {}).forEach(([provider, details]) => {
+                    const card = document.querySelector(`[data-provider-card="${provider}"]`);
+                    if (!card) return;
+                    const badge = card.querySelector('[data-provider-status]');
+                    if (badge) {
+                        badge.className = `status-badge status-${details.status}`;
+                        badge.textContent = details.status.replaceAll('_', ' ').replace(/\b\w/g, (letter) => letter.toUpperCase());
+                    }
+                    const message = card.querySelector('[data-provider-message]');
+                    if (message) message.textContent = details.message ?? '';
+                    Object.entries(details.metrics ?? {}).forEach(([key, value]) => {
+                        const output = card.querySelector(`[data-provider-metric="${key}"]`);
+                        if (output) output.textContent = value === null ? 'N/A' : (typeof value === 'object' ? JSON.stringify(value) : String(value));
+                    });
+                });
+
+                const analysisBadge = document.querySelector('[data-seo-analysis-status]');
+                if (analysisBadge) {
+                    analysisBadge.className = `status-badge status-${payload.status}`;
+                    analysisBadge.textContent = payload.status.replaceAll('_', ' ').replace(/\b\w/g, (letter) => letter.toUpperCase());
+                }
+                const lastUpdated = document.querySelector('[data-seo-fetched-at]');
+                if (lastUpdated && fetchedAt && !Number.isNaN(fetchedAt.valueOf())) {
+                    lastUpdated.textContent = fetchedAt.toLocaleString();
+                }
+                const errors = Object.entries(payload.errors ?? {}).map(([provider, message]) => `${provider}: ${message}`);
+                if (payload.status === 'complete') {
+                    statusText(`Metrics fetched successfully. Last updated ${fetchedLabel}.`);
+                } else if (errors.length > 0) {
+                    statusText(`Metrics fetch finished with provider issues: ${errors.join(' ')}`);
+                } else {
+                    statusText(`Metrics fetch finished with status: ${payload.status}. You can enter unavailable values manually.`);
+                }
+            };
+            const pollFetch = async (statusUrl) => {
+                for (let attempt = 0; attempt < 30; attempt += 1) {
+                    const response = await fetch(statusUrl, { headers: { 'Accept': 'application/json' } });
+                    if (!response.ok) throw new Error('Could not read metric fetch status.');
+                    const payload = await response.json();
+                    if (!['pending', 'analyzing'].includes(payload.status)) {
+                        applyFetch(payload);
+                        return;
+                    }
+                    statusText(payload.status === 'pending'
+                        ? 'Request queued. Fetching Moz and Ahrefs metrics…'
+                        : 'Providers are fetching metrics…');
+                    await new Promise((resolve) => window.setTimeout(resolve, 2000));
+                }
+                statusText('Still queued or processing. A background queue worker must be running; you can continue editing and check again shortly.');
+            };
+
+            if (fetchButton) {
+                fetchButton.addEventListener('click', async () => {
+                    const label = fetchButton.querySelector('[data-fetch-label]');
+                    const spinner = fetchButton.querySelector('[data-fetch-spinner]');
+                    fetchButton.disabled = true;
+                    if (label) label.textContent = 'Checking & fetching…';
+                    if (spinner) spinner.hidden = false;
+                    statusText('Checking whether this domain is already listed…');
+                    try {
+                        const response = await fetch(fetchButton.dataset.checkUrl, {
+                            method: 'POST',
+                            headers: {
+                                'Accept': 'application/json',
+                                'Content-Type': 'application/json',
+                                'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]')?.content ?? '',
+                            },
+                            body: JSON.stringify({ domain: form.querySelector('#domain').value }),
+                        });
+                        const payload = await response.json();
+                        if (response.status === 409) {
+                            statusText(payload.message ?? 'This domain is already registered.');
+                            return;
+                        }
+                        if (!response.ok) {
+                            statusText(payload.errors?.domain?.[0] ?? payload.message ?? 'The domain could not be checked.');
+                            return;
+                        }
+                        statusText('Domain is available. Fetching provider metrics…');
+                        const statusUrl = fetchButton.dataset.statusUrlTemplate.replace('__FETCH_UUID__', encodeURIComponent(payload.id));
+                        await pollFetch(statusUrl);
+                    } catch {
+                        statusText('Could not complete the metric request. You can still enter values manually and submit the listing.');
+                    } finally {
+                        fetchButton.disabled = false;
+                        if (label) label.textContent = 'Check & Fetch Metrics';
+                        if (spinner) spinner.hidden = true;
+                    }
+                });
+            }
+
+            if (analysisPanel?.dataset.currentFetchId && analysisPanel.dataset.currentFetchUrl) {
+                statusText('SEO metric refresh queued…');
+                pollFetch(analysisPanel.dataset.currentFetchUrl).catch(() => {
+                    statusText('Could not read refresh status. You can continue editing and refresh this page later.');
+                });
+            }
         })();
     </script>
     @if ($isEditing)

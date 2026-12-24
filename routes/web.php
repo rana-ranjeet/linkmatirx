@@ -5,6 +5,7 @@ use App\Http\Controllers\Admin\BlogPostController as AdminBlogPostController;
 use App\Http\Controllers\Admin\DashboardController as AdminDashboardController;
 use App\Http\Controllers\Admin\PaymentManagementController;
 use App\Http\Controllers\Admin\PaymentSettingsController;
+use App\Http\Controllers\Admin\SeoProviderSettingsController;
 use App\Http\Controllers\Admin\AuditLogController;
 use App\Http\Controllers\Admin\PublisherQrCodeModerationController;
 use App\Http\Controllers\Admin\ArticleController;
@@ -144,6 +145,12 @@ Route::middleware(['auth', 'active', 'verified', 'role:publisher'])->prefix('pub
     Route::get('/websites', [WebsiteController::class, 'index'])->name('websites.index');
     Route::get('/websites/create', [WebsiteController::class, 'create'])->name('websites.create');
     Route::match(['POST', 'PUT'], '/websites/preview', [WebsiteController::class, 'preview'])->name('websites.preview');
+    Route::post('/websites/seo/check', [WebsiteController::class, 'checkAndFetch'])
+        ->middleware('throttle:5,1')
+        ->name('websites.seo.check');
+    Route::get('/websites/seo/fetches/{fetchUuid}', [WebsiteController::class, 'fetchStatus'])
+        ->middleware('throttle:60,1')
+        ->name('websites.seo.status');
     Route::post('/websites', [WebsiteController::class, 'store'])->name('websites.store');
     Route::get('/websites/{website}/edit', [WebsiteController::class, 'edit'])->name('websites.edit');
     Route::put('/websites/{website}', [WebsiteController::class, 'update'])->name('websites.update');
@@ -201,6 +208,11 @@ Route::middleware(['auth', 'active', 'verified', 'role:admin,super_admin'])->pre
     Route::patch('/payments/earnings/{earning}/complete', [PaymentManagementController::class, 'completeOrder'])->name('payments.earnings.complete');
     Route::get('/payment-settings', [PaymentSettingsController::class, 'edit'])->name('payments.settings.edit');
     Route::put('/payment-settings', [PaymentSettingsController::class, 'update'])->name('payments.settings.update');
+    Route::get('/seo-settings', [SeoProviderSettingsController::class, 'edit'])->name('seo.settings.edit');
+    Route::put('/seo-settings', [SeoProviderSettingsController::class, 'update'])->name('seo.settings.update');
+    Route::post('/seo-settings/{provider}/test', [SeoProviderSettingsController::class, 'testConnection'])
+        ->middleware('throttle:5,1')
+        ->name('seo.settings.test');
     Route::get('/audit-logs', [AuditLogController::class, 'index'])->name('audit.index');
     Route::get('/users', [UserManagementController::class, 'index'])->name('users.index');
     Route::get('/users/{user}', [UserManagementController::class, 'show'])->name('users.show');
@@ -212,6 +224,9 @@ Route::middleware(['auth', 'active', 'verified', 'role:admin,super_admin'])->pre
     Route::patch('/writers/{user}/role', [WriterManagementController::class, 'updateRole'])->name('writers.role');
     Route::get('/websites', [WebsiteModerationController::class, 'index'])->name('websites.index');
     Route::patch('/websites/{website}/review', [WebsiteModerationController::class, 'update'])->name('websites.review');
+    Route::get('/websites/seo/fetches/{fetchUuid}', [WebsiteController::class, 'fetchStatus'])
+        ->middleware('throttle:60,1')
+        ->name('websites.seo.status');
     Route::get('/websites/{website}/edit', [WebsiteController::class, 'edit'])->name('websites.edit');
     Route::put('/websites/{website}', [WebsiteController::class, 'update'])->name('websites.update');
     Route::match(['POST', 'PUT'], '/websites/preview', [WebsiteController::class, 'preview'])->name('websites.preview');

@@ -67,7 +67,7 @@ class PublisherWebsiteTest extends TestCase
         $this->get(route('publisher.websites.edit', $website))
             ->assertOk()
             ->assertSee('Monthly visitors')
-            ->assertSee('Ahrefs Traffic')
+            ->assertSee('Organic Traffic')
             ->assertSee('value="12000"', false)
             ->assertSee('value="8500"', false)
             ->assertSee('Ownership verification')

@@ -274,14 +274,52 @@
         </div>
     </section>
 
-    <section class="section">
-        <div class="container">
-            <div class="section-head"><span class="kicker">Testimonials</span><h2>Agencies and brands that buy on LinkMetrics</h2></div>
-            <div class="testimonials-grid">
-                <div class="testimonial-card"><div class="stars">★★★★★</div><p>"The metrics are what sold me — DA, DR, spam score and traffic by country, all on one row. We placed 40+ guest posts in the first month and every single link is still live."</p><div class="testi-who"><span class="avatar">AS</span><div><b>Ankit Sharma</b><span>SEO Head, Digital Agency — Delhi</span></div></div></div>
-                <div class="testimonial-card"><div class="stars">★★★★★</div><p>"Escrow payment changed everything for us. Earlier we paid publishers directly and lost money on two sites that never published. Here, we pay only when the link is live."</p><div class="testi-who"><span class="avatar">MP</span><div><b>Meera Pillai</b><span>Founder, SaaS Startup — Bengaluru</span></div></div></div>
-                <div class="testimonial-card"><div class="stars">★★★★★</div><p>"As a publisher, I get steady orders every week and payouts land on time. The per-article-type pricing means I control exactly which content my site accepts."</p><div class="testi-who"><span class="avatar">DR</span><div><b>David Reed</b><span>Publisher, Finance Blog Network — London</span></div></div></div>
+    <section class="section testimonials-section" id="home-testimonials" aria-labelledby="testimonials-title" data-testimonials>
+        <div class="container testimonials-container">
+            <div class="section-head testimonial-section-head">
+                <span class="kicker">Partner perspectives</span>
+                <h2 id="testimonials-title">Good partnerships.<br><span>Clear perspectives.</span></h2>
+                <p>Hear from buyers and publishers about their experience using LinkMetrics.</p>
             </div>
+            <div class="testimonials-grid">
+                <article class="testimonial-card" data-testimonial-card data-tilt style="--card-index: 0">
+                    <div class="testimonial-card-head">
+                        <div class="stars" role="img" aria-label="5 out of 5 stars"><span aria-hidden="true">★★★★★</span></div>
+                        <span class="testimonial-number" aria-hidden="true">01</span>
+                    </div>
+                    <span class="testimonial-quote-mark" aria-hidden="true">“</span>
+                    <blockquote>The metrics are what sold me — DA, DR, spam score and traffic by country, all on one row. We placed 40+ guest posts in the first month and every single link is still live.</blockquote>
+                    <div class="testi-who">
+                        <span class="testimonial-avatar" aria-hidden="true">AS</span>
+                        <div class="testimonial-person"><b>Ankit Sharma</b><span>SEO Head, Digital Agency — Delhi</span></div>
+                    </div>
+                </article>
+                <article class="testimonial-card" data-testimonial-card data-tilt style="--card-index: 1">
+                    <div class="testimonial-card-head">
+                        <div class="stars" role="img" aria-label="5 out of 5 stars"><span aria-hidden="true">★★★★★</span></div>
+                        <span class="testimonial-number" aria-hidden="true">02</span>
+                    </div>
+                    <span class="testimonial-quote-mark" aria-hidden="true">“</span>
+                    <blockquote>Escrow payment changed everything for us. Earlier we paid publishers directly and lost money on two sites that never published. Here, we pay only when the link is live.</blockquote>
+                    <div class="testi-who">
+                        <span class="testimonial-avatar" aria-hidden="true">MP</span>
+                        <div class="testimonial-person"><b>Meera Pillai</b><span>Founder, SaaS Startup — Bengaluru</span></div>
+                    </div>
+                </article>
+                <article class="testimonial-card" data-testimonial-card data-tilt style="--card-index: 2">
+                    <div class="testimonial-card-head">
+                        <div class="stars" role="img" aria-label="5 out of 5 stars"><span aria-hidden="true">★★★★★</span></div>
+                        <span class="testimonial-number" aria-hidden="true">03</span>
+                    </div>
+                    <span class="testimonial-quote-mark" aria-hidden="true">“</span>
+                    <blockquote>As a publisher, I get steady orders every week and payouts land on time. The per-article-type pricing means I control exactly which content my site accepts.</blockquote>
+                    <div class="testi-who">
+                        <span class="testimonial-avatar" aria-hidden="true">DR</span>
+                        <div class="testimonial-person"><b>David Reed</b><span>Publisher, Finance Blog Network — London</span></div>
+                    </div>
+                </article>
+            </div>
+            <p class="testimonial-disclaimer">Testimonials reflect individual experiences; results may vary.</p>
         </div>
     </section>
 

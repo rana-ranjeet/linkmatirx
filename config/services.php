@@ -50,6 +50,7 @@ return [
 
     'seo' => [
         'timeout' => env('SEO_PROVIDER_TIMEOUT', 12),
+        'cache_minutes' => env('SEO_METRICS_CACHE_MINUTES', 1440),
         'semrush' => [
             'api_key' => env('SEMRUSH_API_KEY'),
             'base_url' => env('SEMRUSH_API_URL', 'https://api.semrush.com/'),
@@ -64,6 +65,7 @@ return [
             'base_url' => env('SIMILARWEB_API_URL', 'https://api.similarweb.com/v1'),
         ],
         'moz' => [
+            'api_token' => env('MOZ_API_TOKEN'),
             'access_id' => env('MOZ_ACCESS_ID'),
             'secret_key' => env('MOZ_SECRET_KEY'),
             'base_url' => env('MOZ_API_URL', 'https://lsapi.seomoz.com/v2/url_metrics'),

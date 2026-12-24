@@ -272,3 +272,48 @@ if (pageEditor instanceof HTMLElement && pageEditorSource instanceof HTMLTextAre
     pageEditorForm.addEventListener('submit', syncPageEditor);
     syncPageEditor();
 }
+
+const testimonialSection = document.querySelector('[data-testimonials]');
+
+if (testimonialSection instanceof HTMLElement) {
+    const testimonialCards = [...testimonialSection.querySelectorAll('[data-testimonial-card]')];
+    const tiltCards = testimonialCards.filter((card) => card.hasAttribute('data-tilt'));
+    const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+    if (prefersReducedMotion || !('IntersectionObserver' in window)) {
+        testimonialCards.forEach((card) => card.classList.add('is-visible'));
+    } else {
+        const observer = new IntersectionObserver((entries, currentObserver) => {
+            entries.forEach((entry) => {
+                if (entry.isIntersecting) {
+                    entry.target.classList.add('is-visible');
+                    currentObserver.unobserve(entry.target);
+                }
+            });
+        }, { threshold: 0.15 });
+
+        testimonialCards.forEach((card) => observer.observe(card));
+    }
+
+    if (!prefersReducedMotion && window.matchMedia('(hover: hover) and (pointer: fine)').matches) {
+        tiltCards.forEach((card) => {
+            card.addEventListener('pointermove', (event) => {
+                if (event.pointerType !== 'mouse') {
+                    return;
+                }
+
+                const bounds = card.getBoundingClientRect();
+                const horizontal = (event.clientX - bounds.left) / bounds.width - 0.5;
+                const vertical = (event.clientY - bounds.top) / bounds.height - 0.5;
+
+                card.style.setProperty('--tilt-x', `${(-vertical * 4).toFixed(2)}deg`);
+                card.style.setProperty('--tilt-y', `${(horizontal * 4).toFixed(2)}deg`);
+            });
+
+            card.addEventListener('pointerleave', () => {
+                card.style.setProperty('--tilt-x', '0deg');
+                card.style.setProperty('--tilt-y', '0deg');
+            });
+        });
+    }
+}

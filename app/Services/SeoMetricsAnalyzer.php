@@ -12,6 +12,58 @@ class SeoMetricsAnalyzer
 {
     private const PROVIDERS = ['semrush', 'ahrefs', 'similarweb', 'moz', 'majestic'];
 
+    public function __construct(private readonly SeoProviderCredentials $credentials) {}
+
+    public function fetchPrimaryProviders(string $domain): array
+    {
+        $providers = ['ahrefs' => $this->ahrefs($domain)];
+        if ($this->credentials->isConfigured('moz')) {
+            $providers['moz'] = $this->moz($domain);
+        }
+
+        return $providers;
+    }
+
+    public function testConnection(string $provider): array
+    {
+        if ($provider === 'moz') {
+            $credentials = $this->credentials->mozCredentials();
+            if ($credentials['api_token'] !== null) {
+                $request = Http::withHeaders(['x-moz-token' => $credentials['api_token']]);
+            } elseif ($credentials['access_id'] !== null && $credentials['secret_key'] !== null) {
+                $request = Http::withBasicAuth($credentials['access_id'], $credentials['secret_key']);
+            } else {
+                return ['success' => false, 'message' => 'Moz API credentials are not configured.'];
+            }
+
+            $result = $this->send(
+                $request->acceptJson()->timeout($this->timeout())->connectTimeout(4),
+                'POST',
+                config('services.seo.moz.base_url'),
+                [],
+                ['targets' => ['moz.com']],
+            );
+        } elseif ($provider === 'ahrefs') {
+            $apiKey = $this->credentials->ahrefsApiKey();
+            if ($apiKey === null) {
+                return ['success' => false, 'message' => 'Ahrefs API credentials are not configured.'];
+            }
+
+            $result = $this->send(
+                Http::withToken($apiKey)->acceptJson()->timeout($this->timeout())->connectTimeout(4),
+                'GET',
+                rtrim(config('services.seo.ahrefs.base_url'), '/').'/site-explorer/domain-rating',
+                ['target' => 'https://ahrefs.com', 'date' => now()->toDateString(), 'output' => 'json'],
+            );
+        } else {
+            return ['success' => false, 'message' => 'Unsupported SEO provider.'];
+        }
+
+        return isset($result['error'])
+            ? ['success' => false, 'message' => $result['error']]
+            : ['success' => true, 'message' => ucfirst($provider).' API connection succeeded.'];
+    }
+
     public function analyze(Website $website): void
     {
         $website->update(['seo_analysis_status' => 'analyzing']);
@@ -59,6 +111,12 @@ class SeoMetricsAnalyzer
         if ($website->domain_authority === null) {
             $this->addAvailableMetric($attributes, 'domain_authority', $providers['moz']['metrics']['domain_authority']);
         }
+        if ($website->page_authority === null) {
+            $this->addAvailableMetric($attributes, 'page_authority', $providers['moz']['metrics']['page_authority']);
+        }
+        if ($website->url_rating === null) {
+            $this->addAvailableMetric($attributes, 'url_rating', $providers['ahrefs']['metrics']['url_rating']);
+        }
         if ($website->spam_score === null) {
             $this->addAvailableMetric($attributes, 'spam_score', $providers['moz']['metrics']['spam_score']);
         }
@@ -66,9 +124,26 @@ class SeoMetricsAnalyzer
             $this->addAvailableMetric($attributes, 'monthly_visitors', $providers['similarweb']['metrics']['monthly_visits']);
         }
         if ($website->organic_traffic === null) {
-            $this->addAvailableMetric($attributes, 'organic_traffic', $providers['semrush']['metrics']['organic_traffic']);
+            $this->addAvailableMetric(
+                $attributes,
+                'organic_traffic',
+                $providers['ahrefs']['metrics']['organic_traffic'] ?? $providers['semrush']['metrics']['organic_traffic'],
+            );
         }
-        $this->addAvailableMetric($attributes, 'referring_domains', $providers['ahrefs']['metrics']['referring_domains']);
+        if ($website->referring_domains === null) {
+            $this->addAvailableMetric($attributes, 'referring_domains', $providers['ahrefs']['metrics']['referring_domains']);
+        }
+        if ($website->backlinks === null) {
+            $this->addAvailableMetric($attributes, 'backlinks', $providers['ahrefs']['metrics']['total_backlinks']);
+        }
+        if ($website->organic_keywords === null) {
+            $this->addAvailableMetric($attributes, 'organic_keywords', $providers['ahrefs']['metrics']['organic_keywords']);
+        }
+        if ($website->top_countries === null) {
+            $this->addAvailableMetric($attributes, 'top_countries', $providers['ahrefs']['metrics']['top_countries']);
+        }
+        $attributes['metrics_provider'] = 'Moz, Ahrefs, and configured SEO providers';
+        $attributes['metrics_updated_at'] = $analyzedAt;
 
         $website->update($attributes);
     }
@@ -134,9 +209,10 @@ class SeoMetricsAnalyzer
     private function ahrefs(string $domain): array
     {
         $metrics = $this->emptyMetrics([
-            'domain_rating', 'url_rating', 'referring_domains', 'total_backlinks', 'new_backlinks', 'lost_backlinks',
+            'domain_rating', 'url_rating', 'referring_domains', 'total_backlinks',
+            'new_backlinks', 'lost_backlinks', 'organic_traffic', 'organic_keywords', 'top_countries',
         ]);
-        $apiKey = config('services.seo.ahrefs.api_key');
+        $apiKey = $this->credentials->ahrefsApiKey();
 
         if (! $apiKey) {
             return $this->notConfigured($metrics);
@@ -145,23 +221,30 @@ class SeoMetricsAnalyzer
         $baseUrl = rtrim(config('services.seo.ahrefs.base_url'), '/').'/site-explorer/';
         $headers = Http::withToken($apiKey)->acceptJson()->timeout($this->timeout())->connectTimeout(4);
         $errors = [];
+        $target = 'https://'.$domain;
+        $today = now()->toDateString();
 
         foreach ([
-            ['endpoint' => 'metrics', 'target' => $domain, 'mode' => 'domain'],
-            ['endpoint' => 'metrics', 'target' => 'https://'.$domain.'/', 'mode' => 'url'],
-            ['endpoint' => 'backlinks-history', 'target' => $domain, 'mode' => 'domain'],
-        ] as $index => $request) {
+            ['endpoint' => 'domain-rating', 'type' => 'domain_rating', 'query' => ['target' => $target, 'date' => $today]],
+            ['endpoint' => 'backlinks-stats', 'type' => 'backlinks', 'query' => ['target' => $target, 'mode' => 'subdomains', 'date' => $today]],
+            ['endpoint' => 'metrics', 'type' => 'organic', 'query' => ['target' => $target, 'mode' => 'subdomains', 'date' => $today]],
+            ['endpoint' => 'metrics-by-country', 'type' => 'countries', 'query' => [
+                'target' => $target, 'mode' => 'subdomains', 'date' => $today,
+                'select' => 'country,org_traffic,org_keywords', 'limit' => 5,
+            ]],
+            ['endpoint' => 'url-rating-history', 'type' => 'url_rating', 'query' => [
+                'target' => $target,
+                'date_from' => now()->subDays(7)->toDateString(),
+                'date_to' => $today,
+                'history_grouping' => 'weekly',
+            ]],
+        ] as $request) {
+            $query = $request['query'] + ['output' => 'json'];
             $result = $this->send(
                 $headers,
                 'GET',
                 $baseUrl.$request['endpoint'],
-                [
-                    'target' => $request['target'],
-                    'mode' => $request['mode'],
-                    'date' => now()->toDateString(),
-                    'date_from' => now()->subDay()->toDateString(),
-                    'date_to' => now()->toDateString(),
-                ],
+                $query,
             );
 
             if (isset($result['error'])) {
@@ -170,15 +253,18 @@ class SeoMetricsAnalyzer
             }
 
             $data = $this->responseData($result['response']);
-            if ($index === 0) {
-                $metrics['domain_rating'] = $this->number($this->find($data, ['domain_rating', 'dr']));
-                $metrics['referring_domains'] = $this->number($this->find($data, ['referring_domains', 'refdomains']));
-                $metrics['total_backlinks'] = $this->number($this->find($data, ['backlinks', 'total_backlinks']));
-            } elseif ($index === 1) {
-                $metrics['url_rating'] = $this->number($this->find($data, ['url_rating', 'ur']));
-            } else {
-                $metrics['new_backlinks'] = $this->number($this->find($data, ['new_backlinks', 'new']));
-                $metrics['lost_backlinks'] = $this->number($this->find($data, ['lost_backlinks', 'lost']));
+            if ($request['type'] === 'domain_rating') {
+                $metrics['domain_rating'] = $this->boundedNumber($this->findScalar($data, ['domain_rating', 'dr']), 0, 100);
+            } elseif ($request['type'] === 'backlinks') {
+                $metrics['referring_domains'] = $this->countMetric($this->find($data, ['live_refdomains', 'all_time_refdomains', 'referring_domains', 'refdomains']));
+                $metrics['total_backlinks'] = $this->countMetric($this->find($data, ['live', 'all_time', 'backlinks', 'total_backlinks']));
+            } elseif ($request['type'] === 'organic') {
+                $metrics['organic_traffic'] = $this->countMetric($this->find($data, ['org_traffic', 'organic_traffic']));
+                $metrics['organic_keywords'] = $this->countMetric($this->find($data, ['org_keywords', 'organic_keywords']));
+            } elseif ($request['type'] === 'countries') {
+                $metrics['top_countries'] = $this->normalizeCountries($this->seriesRows($data, ['metrics', 'countries', 'data']));
+            } elseif ($request['type'] === 'url_rating') {
+                $metrics['url_rating'] = $this->latestDatedMetric($this->seriesRows($data, ['url_ratings', 'data']), 'url_rating');
             }
         }
 
@@ -242,15 +328,20 @@ class SeoMetricsAnalyzer
         $metrics = $this->emptyMetrics([
             'domain_authority', 'page_authority', 'spam_score', 'linking_root_domains',
         ]);
-        $accessId = config('services.seo.moz.access_id');
-        $secretKey = config('services.seo.moz.secret_key');
+        $credentials = $this->credentials->mozCredentials();
 
-        if (! $accessId || ! $secretKey) {
+        if (
+            $credentials['api_token'] === null
+            && ($credentials['access_id'] === null || $credentials['secret_key'] === null)
+        ) {
             return $this->notConfigured($metrics);
         }
 
+        $request = $credentials['api_token'] !== null
+            ? Http::withHeaders(['x-moz-token' => $credentials['api_token']])
+            : Http::withBasicAuth($credentials['access_id'], $credentials['secret_key']);
         $result = $this->send(
-            Http::withBasicAuth($accessId, $secretKey)->acceptJson()->timeout($this->timeout())->connectTimeout(4),
+            $request->acceptJson()->timeout($this->timeout())->connectTimeout(4),
             'POST',
             config('services.seo.moz.base_url'),
             [],
@@ -262,10 +353,10 @@ class SeoMetricsAnalyzer
         }
 
         $data = $this->responseData($result['response']);
-        $metrics['domain_authority'] = $this->number($this->find($data, ['domain_authority', 'da']));
-        $metrics['page_authority'] = $this->number($this->find($data, ['page_authority', 'pa']));
-        $metrics['spam_score'] = $this->number($this->find($data, ['spam_score']));
-        $metrics['linking_root_domains'] = $this->number($this->find($data, ['root_domains_to_root_domains', 'linking_root_domains']));
+        $metrics['domain_authority'] = $this->boundedNumber($this->findScalar($data, ['domain_authority', 'da']), 0, 100);
+        $metrics['page_authority'] = $this->boundedNumber($this->findScalar($data, ['page_authority', 'pa']), 0, 100);
+        $metrics['spam_score'] = $this->boundedNumber($this->findScalar($data, ['spam_score']), 0, 100);
+        $metrics['linking_root_domains'] = $this->countMetric($this->findScalar($data, ['root_domains_to_root_domains', 'linking_root_domains']));
 
         return $this->result($metrics);
     }
@@ -328,19 +419,33 @@ class SeoMetricsAnalyzer
         array $query,
         ?array $payload = null,
     ): array {
-        try {
-            $response = $method === 'POST'
-                ? $request->post($url, $payload ?? [])
-                : $request->get($url, $query);
-        } catch (ConnectionException) {
-            return ['error' => 'Provider connection failed.'];
-        }
+        for ($attempt = 1; $attempt <= 2; $attempt++) {
+            try {
+                $response = $method === 'POST'
+                    ? $request->post($url, $payload ?? [])
+                    : $request->get($url, $query);
+            } catch (ConnectionException) {
+                if ($attempt < 2) {
+                    usleep(200_000);
+                    continue;
+                }
 
-        if (! $response->successful()) {
+                return ['error' => 'Provider connection failed.'];
+            }
+
+            if ($response->successful()) {
+                return ['response' => $response];
+            }
+
+            if ($attempt < 2 && in_array($response->status(), [500, 502, 503, 504], true)) {
+                usleep(200_000);
+                continue;
+            }
+
             return ['error' => 'Provider request failed (HTTP '.$response->status().').'];
         }
 
-        return ['response' => $response];
+        return ['error' => 'Provider request failed.'];
     }
 
     private function responseData(Response $response): array
@@ -392,6 +497,63 @@ class SeoMetricsAnalyzer
         return null;
     }
 
+    private function normalizeCountries(?array $rows): ?array
+    {
+        if ($rows === null) {
+            return null;
+        }
+
+        $countries = [];
+        foreach (array_slice($rows, 0, 5) as $row) {
+            if (! is_array($row)) {
+                continue;
+            }
+
+            $country = $this->findScalar($row, ['country']);
+            if (! is_string($country) || ! preg_match('/^[A-Z]{2}$/i', $country)) {
+                continue;
+            }
+
+            $entry = ['country' => strtoupper($country)];
+            $traffic = $this->countMetric($this->findScalar($row, ['org_traffic', 'organic_traffic']));
+            $keywords = $this->countMetric($this->findScalar($row, ['org_keywords', 'organic_keywords']));
+            if ($traffic !== null) {
+                $entry['organic_traffic'] = $traffic;
+            }
+            if ($keywords !== null) {
+                $entry['organic_keywords'] = $keywords;
+            }
+            $countries[] = $entry;
+        }
+
+        return $countries !== [] ? $countries : null;
+    }
+
+    private function latestDatedMetric(?array $rows, string $metric): ?float
+    {
+        if ($rows === null) {
+            return null;
+        }
+
+        $rows = array_values(array_filter($rows, 'is_array'));
+        usort($rows, fn (array $left, array $right) => strcmp(
+            (string) ($left['date'] ?? ''),
+            (string) ($right['date'] ?? ''),
+        ));
+        $latest = end($rows);
+
+        return is_array($latest)
+            ? $this->boundedNumber($this->findScalar($latest, [$metric]), 0, 100)
+            : null;
+    }
+
+    private function findScalar(array $data, array $aliases): mixed
+    {
+        $value = $this->find($data, $aliases);
+
+        return is_array($value) ? $this->findScalar($value, $aliases) : $value;
+    }
+
     private function find(array $data, array $aliases): mixed
     {
         $normalizedAliases = array_map($this->normalizeKey(...), $aliases);
@@ -426,6 +588,22 @@ class SeoMetricsAnalyzer
         }
 
         return is_numeric($value) ? (float) $value : null;
+    }
+
+    private function boundedNumber(mixed $value, float $minimum, float $maximum): ?float
+    {
+        $number = $this->number($value);
+
+        return $number !== null && $number >= $minimum && $number <= $maximum
+            ? $number
+            : null;
+    }
+
+    private function countMetric(mixed $value): ?int
+    {
+        $number = $this->boundedNumber($value, 0, PHP_INT_MAX);
+
+        return $number === null ? null : (int) floor($number);
     }
 
     private function emptyMetrics(array $keys): array

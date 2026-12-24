@@ -114,6 +114,7 @@
                 <div class="admin-module-card is-planned"><strong>Orders and verification</strong><span>Order lifecycle, publication delivery checks, deadlines, and disputes.</span><small>Planned phase</small></div>
                 <a class="admin-module-card" href="{{ route('admin.payments.index') }}"><strong>Payments and payouts</strong><span>Gateway transactions, commissions, and publisher payout requests.</span><small>Available <span aria-hidden="true">→</span></small></a>
                 <a class="admin-module-card" href="{{ route('admin.payments.settings.edit') }}"><strong>Payment settings</strong><span>Configure bank details, commissions, and Razorpay Route transfers.</span><small>Available <span aria-hidden="true">→</span></small></a>
+                <a class="admin-module-card" href="{{ route('admin.seo.settings.edit') }}"><strong>SEO provider settings</strong><span>Configure encrypted Moz and Ahrefs credentials and test provider connectivity.</span><small>Available <span aria-hidden="true">→</span></small></a>
                 <div class="admin-module-card is-planned"><strong>Support and reports</strong><span>Support tickets, operational reports, and exports.</span><small>Planned phase</small></div>
             </div>
         </section>

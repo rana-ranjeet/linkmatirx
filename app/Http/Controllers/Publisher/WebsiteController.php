@@ -5,10 +5,13 @@ namespace App\Http\Controllers\Publisher;
 use App\Exceptions\WebsiteVerificationException;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\SaveWebsiteRequest;
+use App\Models\SeoMetricFetch;
 use App\Models\Website;
 use App\Models\WebsiteCategory;
-use App\Services\SeoMetricsAnalyzer;
+use App\Services\SeoMetricFetchService;
+use App\Services\WebsiteDomainNormalizer;
 use App\Services\WebsiteOwnershipVerifier;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -39,7 +42,50 @@ class WebsiteController extends Controller
         ]);
     }
 
-    public function store(SaveWebsiteRequest $request, SeoMetricsAnalyzer $seoMetrics): RedirectResponse
+    public function checkAndFetch(
+        Request $request,
+        WebsiteDomainNormalizer $normalizer,
+        SeoMetricFetchService $fetches,
+    ): JsonResponse {
+        $validated = $request->validate([
+            'domain' => ['required', 'string', 'max:2048'],
+        ]);
+        $domain = $normalizer->normalize($validated['domain']);
+
+        if ($domain === null) {
+            throw ValidationException::withMessages([
+                'domain' => 'Enter a valid website domain or homepage URL.',
+            ]);
+        }
+
+        if (Website::query()->where('domain', $domain)->exists()) {
+            return response()->json([
+                'registered' => true,
+                'message' => 'This domain is already registered in LinkMetrics.',
+            ], 409);
+        }
+
+        $fetch = $fetches->request($domain, $request->user()->id);
+
+        return response()->json($fetch->clientPayload(), 202);
+    }
+
+    public function fetchStatus(Request $request, string $fetchUuid): JsonResponse
+    {
+        $fetch = SeoMetricFetch::query()->where('uuid', $fetchUuid)->firstOrFail();
+        $isAdmin = $request->user()->role->isSuperAdmin();
+        $ownsWebsite = $fetch->website_id !== null
+            && Website::query()
+                ->whereKey($fetch->website_id)
+                ->where('publisher_id', $request->user()->id)
+                ->exists();
+
+        abort_unless($isAdmin || $fetch->requested_by === $request->user()->id || $ownsWebsite, 403);
+
+        return response()->json($fetch->clientPayload());
+    }
+
+    public function store(SaveWebsiteRequest $request, SeoMetricFetchService $fetches): RedirectResponse
     {
         $website = Website::create($this->attributes($request->validated()) + [
             'publisher_id' => $request->user()->id,
@@ -47,7 +93,7 @@ class WebsiteController extends Controller
         ]);
 
         if ($website->status !== 'draft') {
-            $seoMetrics->analyze($website);
+            $fetches->request($website->domain, $request->user()->id, $website);
         }
 
         return redirect()->route('publisher.websites.edit', $website)
@@ -62,6 +108,7 @@ class WebsiteController extends Controller
         return view('publisher.websites.form', [
             'website' => $website,
             'seoHistory' => $website->seoMetricSnapshots()->latest('analyzed_at')->limit(25)->get(),
+            'currentSeoFetch' => SeoMetricFetch::query()->where('domain', $website->domain)->first(),
             'categories' => WebsiteCategory::orderBy('name')->get(),
             'formAction' => route($routePrefix.'.update', $website),
             'formMethod' => 'PUT',
@@ -69,15 +116,16 @@ class WebsiteController extends Controller
         ]);
     }
 
-    public function update(SaveWebsiteRequest $request, Website $website, SeoMetricsAnalyzer $seoMetrics): RedirectResponse
+    public function update(SaveWebsiteRequest $request, Website $website, SeoMetricFetchService $fetches): RedirectResponse
     {
         $domainChanged = $website->domain !== $request->validated('domain');
+        $wasDraft = $website->status === 'draft';
 
         if ($domainChanged) {
             $website->verification_token = bin2hex(random_bytes(32));
         }
 
-        $website->update($this->attributes($request->validated()) + [
+        $website->update($this->attributes($request->validated(), $website) + [
             'status' => ($request->validated('action') ?? 'submit') === 'draft' ? 'draft' : 'pending',
             'reviewed_by' => null,
             'reviewed_at' => null,
@@ -97,8 +145,9 @@ class WebsiteController extends Controller
             ] : []),
         ]);
 
-        if ($domainChanged) {
-            $seoMetrics->analyze($website);
+        $hasMetricFetch = SeoMetricFetch::query()->where('domain', $website->domain)->exists();
+        if ($website->status !== 'draft' && ($domainChanged || $wasDraft || ! $hasMetricFetch)) {
+            $fetches->request($website->domain, $request->user()->id, $website);
         }
 
         $routePrefix = $this->routePrefix($request);
@@ -117,13 +166,13 @@ class WebsiteController extends Controller
         return view('marketplace.preview', compact('website'));
     }
 
-    public function refreshSeo(Request $request, Website $website, SeoMetricsAnalyzer $seoMetrics): RedirectResponse
+    public function refreshSeo(Request $request, Website $website, SeoMetricFetchService $fetches): RedirectResponse
     {
         $this->authorize('update', $website);
-        $seoMetrics->analyze($website);
+        $fetches->request($website->domain, $request->user()->id, $website, true);
 
         return redirect()->route($this->routePrefix($request).'.edit', $website)
-            ->with('status', 'SEO analysis refreshed.');
+            ->with('status', 'SEO metrics refresh queued.');
     }
 
     public function verify(Request $request, Website $website, WebsiteOwnershipVerifier $verifier): RedirectResponse
@@ -208,7 +257,7 @@ class WebsiteController extends Controller
             ->with('status', $website->is_active ? 'Your listing is available in the marketplace.' : 'Your listing has been paused.');
     }
 
-    private function attributes(array $data): array
+    private function attributes(array $data, ?Website $existing = null): array
     {
         $attributes = [
             'domain' => $data['domain'],
@@ -220,6 +269,11 @@ class WebsiteController extends Controller
             'organic_traffic' => $data['organic_traffic'] ?? null,
             'domain_authority' => $data['domain_authority'] ?? null,
             'domain_rating' => $data['domain_rating'] ?? null,
+            'page_authority' => $data['page_authority'] ?? null,
+            'url_rating' => $data['url_rating'] ?? null,
+            'backlinks' => $data['backlinks'] ?? null,
+            'organic_keywords' => $data['organic_keywords'] ?? null,
+            'referring_domains' => $data['referring_domains'] ?? null,
             'spam_score' => $data['spam_score'] ?? null,
             'link_type' => $data['link_type'] ?? null,
             'max_links' => $data['max_links'] ?? null,
@@ -252,6 +306,38 @@ class WebsiteController extends Controller
         if (array_key_exists('sample_post_urls', $data)) {
             $attributes['sample_post_urls'] = $data['sample_post_urls'] ?: [];
         }
+
+        $sourceMap = $existing?->seo_metric_sources ?? [];
+        $fetchedMetrics = SeoMetricFetch::query()
+            ->where('domain', $data['domain'])
+            ->latest('id')
+            ->first()?->metrics ?? [];
+        foreach ([
+            'domain_authority',
+            'page_authority',
+            'domain_rating',
+            'url_rating',
+            'spam_score',
+            'organic_traffic',
+            'backlinks',
+            'referring_domains',
+            'organic_keywords',
+        ] as $field) {
+            $value = $data[$field] ?? null;
+            if ($value === null) {
+                unset($sourceMap[$field]);
+            } elseif ($existing === null) {
+                $sourceMap[$field] = data_get($fetchedMetrics, $field) !== null
+                    && $value == data_get($fetchedMetrics, $field)
+                    ? 'api'
+                    : 'manual';
+            } elseif ($existing->{$field} != $value) {
+                $sourceMap[$field] = 'manual';
+            } elseif (! isset($sourceMap[$field])) {
+                $sourceMap[$field] = 'manual';
+            }
+        }
+        $attributes['seo_metric_sources'] = $sourceMap;
 
         return $attributes;
     }

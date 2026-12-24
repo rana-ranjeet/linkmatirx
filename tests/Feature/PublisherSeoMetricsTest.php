@@ -10,6 +10,7 @@ use GuzzleHttp\Psr7\Response as GuzzleResponse;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Queue;
 use Tests\TestCase;
 
 class PublisherSeoMetricsTest extends TestCase
@@ -35,13 +36,18 @@ class PublisherSeoMetricsTest extends TestCase
         $this->assertSame('complete', $website->seo_analysis_status);
         $this->assertSame(62, (int) $website->domain_rating);
         $this->assertSame(71, (int) $website->domain_authority);
-        $this->assertSame(12345, (int) $website->monthly_visitors);
         $this->assertSame(9876, (int) $website->organic_traffic);
-        $this->assertSame(42, (int) $website->seo_metrics['semrush']['metrics']['authority_score']);
+        $this->assertSame(55, (int) $website->page_authority);
+        $this->assertSame(33, (int) $website->url_rating);
+        $this->assertSame(2, (int) $website->spam_score);
+        $this->assertSame(310, (int) $website->organic_keywords);
+        $this->assertSame(200, (int) $website->referring_domains);
+        $this->assertSame(1500, (int) $website->backlinks);
+        $this->assertSame('US', $website->top_countries[0]['country']);
+        $this->assertSame('api', $website->seo_metric_sources['domain_authority']);
+        $this->assertSame('api', $website->seo_metric_sources['organic_traffic']);
         $this->assertSame(1500, (int) $website->seo_metrics['ahrefs']['metrics']['total_backlinks']);
-        $this->assertSame('Direct', $website->seo_metrics['similarweb']['metrics']['traffic_sources'][0]['source']);
-        $this->assertSame(25, (int) $website->seo_metrics['majestic']['metrics']['trust_flow']);
-        $this->assertSame(5, $website->seoMetricSnapshots()->count());
+        $this->assertSame(2, $website->seoMetricSnapshots()->count());
         $this->assertNotNull($website->seo_analyzed_at);
 
         $this->get(route('publisher.websites.edit', $website))
@@ -51,11 +57,17 @@ class PublisherSeoMetricsTest extends TestCase
             ->assertSee('Monthly Visits')
             ->assertSee('Refresh SEO data')
             ->assertSee('Metric history')
-            ->assertSee('12,345', false);
+            ->assertSee('Source: Moz');
     }
 
     public function test_missing_provider_credentials_show_unavailable_metrics_without_api_calls(): void
     {
+        config([
+            'services.seo.ahrefs.api_key' => null,
+            'services.seo.moz.api_token' => null,
+            'services.seo.moz.access_id' => null,
+            'services.seo.moz.secret_key' => null,
+        ]);
         Http::fake();
         $publisher = User::factory()->create(['role' => UserRole::Publisher]);
 
@@ -70,14 +82,40 @@ class PublisherSeoMetricsTest extends TestCase
         $website = Website::query()->where('publisher_id', $publisher->id)->firstOrFail();
 
         $this->assertSame('unavailable', $website->seo_analysis_status);
-        $this->assertSame('not_configured', $website->seo_metrics['moz']['status']);
-        $this->assertNull($website->seo_metrics['moz']['metrics']['domain_authority']);
+        $this->assertArrayNotHasKey('moz', $website->seo_metrics);
         Http::assertNothingSent();
 
         $this->get(route('publisher.websites.edit', $website))
             ->assertOk()
             ->assertSee('N/A')
             ->assertSee('API credentials are not configured.');
+    }
+
+    public function test_ahrefs_metrics_complete_without_calling_unconfigured_moz(): void
+    {
+        config([
+            'services.seo.ahrefs.api_key' => 'ahrefs-test-key',
+            'services.seo.moz.api_token' => null,
+            'services.seo.moz.access_id' => null,
+            'services.seo.moz.secret_key' => null,
+        ]);
+        Http::fake(fn (Request $request) => $this->providerResponse($request));
+        $publisher = User::factory()->create(['role' => UserRole::Publisher]);
+
+        $this->actingAs($publisher)
+            ->post(route('publisher.websites.store'), [
+                'domain' => 'ahrefs-only.example',
+                'guest_post_price' => '100',
+                'sample_post_urls' => ['https://ahrefs-only.example/sample'],
+            ])
+            ->assertRedirectContains('/publisher/websites/')
+            ->assertSessionHasNoErrors();
+
+        $website = Website::query()->where('domain', 'ahrefs-only.example')->firstOrFail();
+        $this->assertSame('complete', $website->seo_analysis_status);
+        $this->assertSame(62, (int) $website->domain_rating);
+        $this->assertArrayNotHasKey('moz', $website->seo_metrics);
+        Http::assertNotSent(fn (Request $request) => str_contains($request->url(), 'lsapi.seomoz.com'));
     }
 
     public function test_manual_seo_values_are_not_overwritten_by_provider_analysis(): void
@@ -127,6 +165,78 @@ class PublisherSeoMetricsTest extends TestCase
         $this->assertSame('pending', $website->fresh()->seo_analysis_status);
     }
 
+    public function test_check_and_fetch_normalizes_domains_and_refuses_existing_listings(): void
+    {
+        Queue::fake();
+        $publisher = User::factory()->create(['role' => UserRole::Publisher]);
+
+        $this->actingAs($publisher)
+            ->postJson(route('publisher.websites.seo.check'), ['domain' => 'HTTP://New.Example/'])
+            ->assertAccepted()
+            ->assertJsonPath('domain', 'new.example')
+            ->assertJsonPath('status', 'pending')
+            ->assertJsonMissingPath('providers.ahrefs.api_key');
+        $fetchId = \App\Models\SeoMetricFetch::query()->where('domain', 'new.example')->value('uuid');
+
+        $this->postJson(route('publisher.websites.seo.check'), ['domain' => 'new.example'])
+            ->assertAccepted()
+            ->assertJsonPath('id', $fetchId);
+
+        $this->postJson(route('publisher.websites.seo.check'), ['domain' => 'https://new.example/article'])
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors('domain');
+
+        $website = Website::create([
+            'publisher_id' => $publisher->id,
+            'domain' => 'registered.example',
+            'guest_post_price_cents' => 10000,
+        ]);
+
+        $this->postJson(route('publisher.websites.seo.check'), ['domain' => 'https://registered.example/'])
+            ->assertStatus(409)
+            ->assertJsonPath('registered', true)
+            ->assertJsonMissingPath('publisher_id');
+
+        Queue::assertPushed(\App\Jobs\FetchSeoMetricsForDomain::class, 1);
+        $this->assertSame('registered.example', $website->domain);
+    }
+
+    public function test_fetch_preserves_manual_zero_values_and_fills_empty_metric_fields(): void
+    {
+        Queue::fake();
+        $publisher = User::factory()->create(['role' => UserRole::Publisher]);
+        $website = Website::create([
+            'publisher_id' => $publisher->id,
+            'domain' => 'manual-zero.example',
+            'domain_authority' => 0,
+            'organic_traffic' => 123,
+            'guest_post_price_cents' => 10000,
+        ]);
+        $fetches = app(\App\Services\SeoMetricFetchService::class);
+        $fetch = $fetches->request($website->domain, $publisher->id, $website);
+        $fetches->markStarted($fetch->id, $fetch->uuid);
+        $fetches->complete($fetch->id, $fetch->uuid, [
+            'moz' => [
+                'status' => 'available',
+                'metrics' => ['domain_authority' => 76, 'page_authority' => 51, 'spam_score' => 3],
+                'message' => null,
+            ],
+            'ahrefs' => [
+                'status' => 'available',
+                'metrics' => ['domain_rating' => 64, 'url_rating' => 28, 'organic_traffic' => 900],
+                'message' => null,
+            ],
+        ]);
+
+        $website->refresh();
+        $this->assertSame(0, (int) $website->domain_authority);
+        $this->assertSame(123, (int) $website->organic_traffic);
+        $this->assertSame(51, (int) $website->page_authority);
+        $this->assertSame(64, (int) $website->domain_rating);
+        $this->assertSame('manual', $website->seo_metric_sources['domain_authority']);
+        $this->assertSame('manual', $website->seo_metric_sources['organic_traffic']);
+    }
+
     private function configureSeoProviders(): void
     {
         config([
@@ -156,9 +266,20 @@ class PublisherSeoMetricsTest extends TestCase
                 return $this->fakeResponse(['new_backlinks' => 23, 'lost_backlinks' => 8]);
             }
 
-            return str_contains($url, 'mode=url')
-                ? $this->fakeResponse(['url_rating' => 33])
-                : $this->fakeResponse(['domain_rating' => 62, 'refdomains' => 200, 'backlinks' => 1500]);
+            if (str_contains($url, 'domain-rating')) {
+                return $this->fakeResponse(['domain_rating' => 62]);
+            }
+            if (str_contains($url, 'backlinks-stats')) {
+                return $this->fakeResponse(['live_refdomains' => 200, 'live' => 1500]);
+            }
+            if (str_contains($url, 'metrics-by-country')) {
+                return $this->fakeResponse(['metrics' => [['country' => 'US', 'org_traffic' => 6000, 'org_keywords' => 120]]]);
+            }
+            if (str_contains($url, 'url-rating-history')) {
+                return $this->fakeResponse(['url_ratings' => [['date' => '2026-10-01', 'url_rating' => 33]]]);
+            }
+
+            return $this->fakeResponse(['org_traffic' => 9876, 'org_keywords' => 310]);
         }
 
         if (str_contains($url, 'api.similarweb.com')) {

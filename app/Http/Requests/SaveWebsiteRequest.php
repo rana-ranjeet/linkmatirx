@@ -3,6 +3,7 @@
 namespace App\Http\Requests;
 
 use App\Models\Website;
+use App\Services\WebsiteDomainNormalizer;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\Validator;
@@ -34,21 +35,14 @@ class SaveWebsiteRequest extends FormRequest
     protected function prepareForValidation(): void
     {
         if (is_string($this->input('domain')) && $this->filled('domain')) {
-            $this->merge(['domain' => strtolower(trim($this->input('domain')))]);
+            $domain = app(WebsiteDomainNormalizer::class)->normalize($this->input('domain'));
+            if ($domain !== null) {
+                $this->merge(['domain' => $domain]);
+            }
         }
 
         if (is_string($this->input('country_code')) && $this->filled('country_code')) {
             $this->merge(['country_code' => strtoupper(trim($this->input('country_code')))]);
-        }
-
-        if (is_string($this->input('domain')) && $this->filled('domain')) {
-            $input = trim($this->input('domain'));
-            if (preg_match('/^https?:\/\//i', $input)) {
-                $parts = parse_url($input);
-                if ($parts !== false && ($parts['path'] ?? '/') === '/' && ! array_key_exists('query', $parts) && ! array_key_exists('fragment', $parts)) {
-                    $this->merge(['domain' => $parts['host'] ?? $input]);
-                }
-            }
         }
 
         $urls = $this->input('sample_post_urls', []);
@@ -89,6 +83,10 @@ class SaveWebsiteRequest extends FormRequest
             'organic_traffic' => ['nullable', 'integer', 'between:0,4294967295'],
             'domain_authority' => ['nullable', 'integer', 'between:0,100'],
             'domain_rating' => ['nullable', 'integer', 'between:0,100'],
+            'page_authority' => ['nullable', 'integer', 'between:0,100'],
+            'url_rating' => ['nullable', 'integer', 'between:0,100'],
+            'backlinks' => ['nullable', 'integer', 'between:0,9223372036854775807'],
+            'organic_keywords' => ['nullable', 'integer', 'between:0,4294967295'],
             'spam_score' => ['nullable', 'integer', 'between:0,100'],
             'link_type' => ['nullable', Rule::in(['dofollow', 'nofollow', 'both'])],
             'max_links' => ['nullable', 'integer', 'between:1,100'],

@@ -27,16 +27,19 @@ class MarketplaceTest extends TestCase
             ->assertSee('How LinkMetrics Works - Simple, Fast & Easy')
             ->assertSee('What Makes Us Different?')
             ->assertSee('Browse by Niche')
-            ->assertSee('Sample Customer Feedback')
-            ->assertSee('5.0 / 5 · Sample')
-            ->assertSee('aria-label="Sample rating: 5 out of 5 stars"', false)
+            ->assertSee('Good partnerships.')
+            ->assertSee('Clear perspectives.')
+            ->assertSee('aria-label="5 out of 5 stars"', false)
             ->assertSee('Ready to Build Better Backlinks?')
             ->assertSee('Frequently Asked Questions')
             ->assertSee('10. Do you provide white-label link-building services?')
-            ->assertSee('Aarav Sharma')
-            ->assertSee('Priya Mehta')
-            ->assertSee('Daniel Brooks')
-            ->assertSee('fictional name, not a verified customer review.')
+            ->assertSee('id="home-testimonials"', false)
+            ->assertSee('Ankit Sharma')
+            ->assertSee('Meera Pillai')
+            ->assertSee('David Reed')
+            ->assertSee('40+ guest posts in the first month')
+            ->assertSee('pay only when the link is live')
+            ->assertSee('per-article-type pricing')
             ->assertSee(route('marketplace.index', ['category' => 'technology']), false)
             ->assertSee('href="#how-it-works"', false)
             ->assertSee('home-listing-table', false)
@@ -46,6 +49,22 @@ class MarketplaceTest extends TestCase
             ->assertSee('Buy Now')
             ->assertSee('approved.example')
             ->assertDontSee('pending.example');
+    }
+
+    public function test_homepage_renders_accessible_testimonials_with_the_supplied_copy(): void
+    {
+        $this->get(route('home'))
+            ->assertOk()
+            ->assertSee('id="home-testimonials"', false)
+            ->assertSee('data-testimonial-card', false)
+            ->assertSee('aria-label="5 out of 5 stars"', false)
+            ->assertSee('Ankit Sharma')
+            ->assertSee('Meera Pillai')
+            ->assertSee('David Reed')
+            ->assertSee('40+ guest posts in the first month')
+            ->assertSee('pay only when the link is live')
+            ->assertSee('per-article-type pricing')
+            ->assertSee('results may vary');
     }
 
     public function test_marketplace_hides_unapproved_websites_and_marks_missing_metrics(): void
