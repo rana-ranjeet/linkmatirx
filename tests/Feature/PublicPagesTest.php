@@ -64,6 +64,19 @@ class PublicPagesTest extends TestCase
             ->assertSee('Link insertion service');
     }
 
+    public function test_pr_package_page_explains_press_release_distribution_without_guarantees(): void
+    {
+        $this->get($this->localRouteUrl('pr-package'))
+            ->assertOk()
+            ->assertSee('Press Release Distribution Services – Reach Relevant Media with LinkMetrics')
+            ->assertSee('What is press release distribution?')
+            ->assertSee('Press release distribution in India')
+            ->assertSee('Best practices for effective distribution')
+            ->assertSee('Press release distribution vs. guest posting')
+            ->assertSee('backlinks and dofollow links are not guaranteed')
+            ->assertSee('What if my press release is not published?');
+    }
+
     public function test_about_page_displays_requested_sections_and_industry_links(): void
     {
         $this->get($this->localRouteUrl('about-us'))

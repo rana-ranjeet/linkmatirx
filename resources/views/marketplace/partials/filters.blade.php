@@ -66,14 +66,6 @@
         <input class="form-control" id="filter-traffic" type="number" min="0" name="min_traffic" value="{{ $filters['min_traffic'] ?? '' }}" placeholder="Any">
     </div>
 
-    <div class="marketplace-filter-field marketplace-filter-field-country">
-        <label class="form-label marketplace-filter-label" for="filter-country">
-            @include('marketplace.partials.filter-icon', ['name' => 'country'])
-            Country
-        </label>
-        <input class="form-control" id="filter-country" type="text" name="country" maxlength="2" value="{{ $filters['country'] ?? '' }}" placeholder="US">
-    </div>
-
     <div class="marketplace-filter-field marketplace-filter-field-dr">
         <label class="form-label marketplace-filter-label" for="filter-dr">
             @include('marketplace.partials.filter-icon', ['name' => 'dr'])
@@ -115,32 +107,6 @@
             <option value="">All languages</option>
             @foreach (['en' => 'English', 'es' => 'Spanish', 'fr' => 'French', 'de' => 'German', 'hi' => 'Hindi', 'pt' => 'Portuguese', 'ar' => 'Arabic'] as $code => $label)
                 <option value="{{ $code }}" @selected(($filters['language'] ?? '') === $code)>{{ $label }}</option>
-            @endforeach
-        </select>
-    </div>
-
-    <div class="marketplace-filter-field marketplace-filter-field-link">
-        <label class="form-label marketplace-filter-label" for="filter-link-type">
-            @include('marketplace.partials.filter-icon', ['name' => 'link'])
-            Link Type
-        </label>
-        <select class="form-select" id="filter-link-type" name="link_type">
-            <option value="">Any type</option>
-            <option value="dofollow" @selected(($filters['link_type'] ?? '') === 'dofollow')>Do-follow</option>
-            <option value="nofollow" @selected(($filters['link_type'] ?? '') === 'nofollow')>No-follow</option>
-            <option value="both" @selected(($filters['link_type'] ?? '') === 'both')>Both</option>
-        </select>
-    </div>
-
-    <div class="marketplace-filter-field marketplace-filter-field-content">
-        <label class="form-label marketplace-filter-label" for="filter-content">
-            @include('marketplace.partials.filter-icon', ['name' => 'content'])
-            Accepted Content
-        </label>
-        <select class="form-select" id="filter-content" name="accepted_content">
-            <option value="">Any content</option>
-            @foreach (['general', 'gaming', 'cbd', 'forex', 'crypto', 'loan', 'dating', 'adult', 'gambling'] as $content)
-                <option value="{{ $content }}" @selected(($filters['accepted_content'] ?? '') === $content)>{{ str($content)->replace('_', ' ')->headline() }}</option>
             @endforeach
         </select>
     </div>

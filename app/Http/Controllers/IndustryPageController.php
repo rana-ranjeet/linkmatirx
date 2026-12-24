@@ -16,6 +16,21 @@ class IndustryPageController extends Controller
 
         $label = $industry['label'];
         $landing = $industry['real_estate']
+            ?? $industry['literature_page']
+            ?? $industry['humor_page']
+            ?? $industry['hardware_development_page']
+            ?? $industry['gaming_page']
+            ?? $industry['gadgets_page']
+            ?? $industry['equipment_page']
+            ?? $industry['entertainment_page']
+            ?? $industry['culture_page']
+            ?? $industry['computers_page']
+            ?? $industry['art_photography_page']
+            ?? $industry['books_page']
+            ?? $industry['animals_pets_page']
+            ?? $industry['lifestyle_page']
+            ?? $industry['beauty_page']
+            ?? $industry['finance_page']
             ?? $industry['health_page']
             ?? $industry['automotive_page']
             ?? $industry['crypto_page']
@@ -26,6 +41,9 @@ class IndustryPageController extends Controller
             ?? $industry['ecommerce_page']
             ?? $industry['travel_page']
             ?? $industry['home_family_page']
+            ?? $industry['kids_page']
+            ?? $industry['men_page']
+            ?? $industry['women_page']
             ?? $industry['sports_page']
             ?? null;
         $industry['title'] ??= "{$label} Link Building Sites – Guest Posts for {$label} Businesses";

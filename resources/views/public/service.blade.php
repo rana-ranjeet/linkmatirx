@@ -55,6 +55,26 @@
         </div>
     </section>
 
+    @isset($contentSections)
+        @foreach ($contentSections as $section)
+            <section class="service-section service-section-tint">
+                <div class="container service-includes-wrap">
+                    <div class="service-section-head"><h2>{{ $section['title'] }}</h2></div>
+                    @foreach ($section['paragraphs'] ?? [] as $paragraph)
+                        <p>{{ $paragraph }}</p>
+                    @endforeach
+                    @if (!empty($section['items']))
+                        <ul class="service-includes">
+                            @foreach ($section['items'] as $item)
+                                <li>{{ $item }}</li>
+                            @endforeach
+                        </ul>
+                    @endif
+                </div>
+            </section>
+        @endforeach
+    @endisset
+
     <section class="service-section service-section-tint">
         <div class="container">
             <div class="service-section-head"><p class="kicker">FAQ</p><h2>Frequently asked questions</h2></div>

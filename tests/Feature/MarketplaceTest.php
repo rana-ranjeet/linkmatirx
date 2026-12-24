@@ -167,7 +167,6 @@ class MarketplaceTest extends TestCase
             ->assertSee('Minimum DA')
             ->assertSee('Minimum PA')
             ->assertSee('Minimum UR')
-            ->assertSee('Accepted Content')
             ->assertDontSee('Website or topic')
             ->assertDontSee('Country code')
             ->assertDontSee('filter-service');
@@ -294,6 +293,23 @@ class MarketplaceTest extends TestCase
             ->assertDontSee('does-not-match.example');
     }
 
+    public function test_marketplace_filter_panel_omits_country_link_type_and_accepted_content_controls(): void
+    {
+        $this->get(route('marketplace.index'))
+            ->assertOk()
+            ->assertDontSee('name="country"', false)
+            ->assertDontSee('name="link_type"', false)
+            ->assertDontSee('name="accepted_content"', false)
+            ->assertDontSee('Country')
+            ->assertDontSee('Link Type')
+            ->assertDontSee('Accepted Content')
+            ->assertDontSee('Do-follow')
+            ->assertDontSee('No-follow')
+            ->assertDontSee('Any content')
+            ->assertSee('name="language"', false)
+            ->assertSee('name="sort"', false);
+    }
+
     public function test_homepage_uses_the_requested_hero_copy_without_the_marketplace_filter_panel(): void
     {
         $this->get(route('home'))
@@ -307,7 +323,7 @@ class MarketplaceTest extends TestCase
             ->assertSee('Secure Transactions')
             ->assertSee('Find Better Links. Build More Authority. Rank Higher.')
             ->assertSee('href="https://asthatechnologies.org/"', false)
-            ->assertSee('Astha Technologies')
+            ->assertSee('Powered by Astha AI Solutions')
             ->assertDontSee('Niche / Category')
             ->assertDontSee('Log in to see more');
     }
